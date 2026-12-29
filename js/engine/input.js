@@ -1,12 +1,22 @@
 /**
- * InputHandler manages keyboard and pointer state for the 2D Canvas environment.
+ * InputHandler manages keyboard and mouse/pointer state for the 2D Canvas environment.
  */
 export class InputHandler {
   constructor(canvas) {
     this.keys = new Set();
-    this.pointer = { x: 0, y: 0, active: false };
+    this.justPressedKeys = new Set();
+    this.pointer = {
+      x: 0,
+      y: 0,
+      active: false,
+      isDown: false,
+      justPressed: false,
+    };
 
     window.addEventListener('keydown', (e) => {
+      if (!this.keys.has(e.code)) {
+        this.justPressedKeys.add(e.code);
+      }
       this.keys.add(e.code);
     });
 
@@ -14,13 +24,32 @@ export class InputHandler {
       this.keys.delete(e.code);
     });
 
-    canvas.addEventListener('mousemove', (e) => {
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.justPressedKeys.clear();
+      this.pointer.isDown = false;
+    });
+
+    const updatePointerPos = (e) => {
       const rect = canvas.getBoundingClientRect();
       this.pointer.x = e.clientX - rect.left;
       this.pointer.y = e.clientY - rect.top;
       this.pointer.active = true;
-    });
+    };
 
+    canvas.addEventListener('mousemove', updatePointerPos);
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0) {
+        updatePointerPos(e);
+        this.pointer.isDown = true;
+        this.pointer.justPressed = true;
+      }
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) {
+        this.pointer.isDown = false;
+      }
+    });
     canvas.addEventListener('mouseleave', () => {
       this.pointer.active = false;
     });
@@ -46,5 +75,14 @@ export class InputHandler {
 
   isSurgePressed() {
     return this.keys.has('Space');
+  }
+
+  isPauseJustPressed() {
+    return this.justPressedKeys.has('KeyP') || this.justPressedKeys.has('Escape');
+  }
+
+  endFrame() {
+    this.justPressedKeys.clear();
+    this.pointer.justPressed = false;
   }
 }

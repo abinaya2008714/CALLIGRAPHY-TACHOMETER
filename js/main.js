@@ -1,3 +1,4 @@
+import { GameState } from './engine/state.js';
 import { InputHandler } from './engine/input.js';
 import { AdventureEnvironment } from './world/environment.js';
 import { Player } from './entities/player.js';
@@ -6,29 +7,58 @@ import { Tachometer } from './ui/tachometer.js';
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 
-let width = window.innerWidth;
-let height = window.innerHeight;
+const gameState = new GameState();
+const input = new InputHandler(canvas);
+const environment = new AdventureEnvironment(gameState.viewport.width, gameState.viewport.height);
+const player = new Player(gameState.viewport.width / 2, gameState.viewport.height / 2);
+const tachometer = new Tachometer();
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
-  width = window.innerWidth;
-  height = window.innerHeight;
+  const width = canvas.clientWidth || window.innerWidth;
+  const height = canvas.clientHeight || window.innerHeight;
+
   canvas.width = Math.floor(width * dpr);
   canvas.height = Math.floor(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  gameState.setViewport(width, height, dpr);
+  environment.resize(width, height);
 }
 
 resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
 
-const input = new InputHandler(canvas);
-const environment = new AdventureEnvironment(width, height);
-const player = new Player(width / 2, height / 2);
-const tachometer = new Tachometer();
+function updatePhysics(dt) {
+  player.update(dt, input, gameState.viewport, gameState);
+  environment.update(dt, player);
+  tachometer.update(dt, player);
 
-window.addEventListener('resize', () => {
-  resizeCanvas();
-  environment.resize(width, height);
-});
+  gameState.stats.rpm = Math.round(tachometer.displayRpm);
+  gameState.stats.ink = Math.round(player.ink);
+  gameState.stats.activeSeals = environment.seals.filter((s) => s.active).length;
+}
+
+function renderScene() {
+  const { width, height } = gameState.viewport;
+  ctx.clearRect(0, 0, width, height);
+
+  environment.render(ctx);
+  player.render(ctx);
+  tachometer.render(ctx, width, height);
+
+  if (gameState.isPaused()) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 17, 21, 0.55)';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#d4af37';
+    ctx.font = '700 24px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PAUSED — Press P or Esc to Resume', width / 2, height / 2);
+    ctx.restore();
+  }
+}
 
 let lastTime = performance.now();
 
@@ -36,17 +66,17 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // Update
-  player.update(dt, input, { width, height });
-  environment.update(dt, player);
-  tachometer.update(dt, player);
+  if (input.isPauseJustPressed()) {
+    gameState.togglePause();
+  }
 
-  // Render
-  ctx.clearRect(0, 0, width, height);
-  environment.render(ctx);
-  player.render(ctx);
-  tachometer.render(ctx, width, height);
+  if (!gameState.isPaused()) {
+    gameState.updateTiming(dt);
+    updatePhysics(dt);
+  }
 
+  renderScene();
+  input.endFrame();
   requestAnimationFrame(loop);
 }
 

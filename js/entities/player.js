@@ -15,24 +15,41 @@ export class Player {
     this.trail = [];
   }
 
-  update(dt, input, bounds) {
-    const move = input.getMovementVector();
+  update(dt, input, bounds, gameState) {
+    let move = input.getMovementVector();
+
+    // Allow mouse-drag steering when no keyboard direction is pressed
+    if (move.x === 0 && move.y === 0 && input.pointer.isDown) {
+      const dx = input.pointer.x - this.x;
+      const dy = input.pointer.y - this.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 6) {
+        move = { x: dx / dist, y: dy / dist };
+      }
+    }
+
     const surging = input.isSurgePressed() && this.ink > 2 && (move.x !== 0 || move.y !== 0);
     const speed = this.baseSpeed * (surging ? this.surgeMultiplier : 1);
 
-    // Smooth acceleration
+    // Smooth acceleration & damping
     const targetVx = move.x * speed;
     const targetVy = move.y * speed;
     const smoothing = Math.min(1, dt * 10);
     this.vx += (targetVx - this.vx) * smoothing;
     this.vy += (targetVy - this.vy) * smoothing;
 
+    const prevX = this.x;
+    const prevY = this.y;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
     // Clamp to single-screen bounds
     this.x = Math.max(this.radius, Math.min(bounds.width - this.radius, this.x));
     this.y = Math.max(this.radius, Math.min(bounds.height - this.radius, this.y));
+
+    if (gameState) {
+      gameState.stats.distanceTraveled += Math.hypot(this.x - prevX, this.y - prevY);
+    }
 
     // Ink resource management
     if (surging) {
