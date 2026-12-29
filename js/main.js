@@ -14,6 +14,7 @@ const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 
 const gameState = new GameState();
+gameState.mode = 'MENU';
 const input = new InputHandler(canvas);
 let environment = new AdventureEnvironment(gameState.viewport.width, gameState.viewport.height);
 let player = new Player(gameState.viewport.width / 2, gameState.viewport.height / 2);
@@ -25,15 +26,46 @@ const detailedHud = new DetailedHUD();
 let feedback = new FeedbackSystem();
 const endScreen = new EndScreen();
 let overpressureTimer = 0;
+let selectedLevel = 1;
 
-function restartGame() {
+const menuOverlay = document.getElementById('main-menu');
+const btnPlay = document.getElementById('btn-play');
+const btnInstructions = document.getElementById('btn-instructions');
+const instructionsPanel = document.getElementById('instructions-panel');
+const levelButtons = document.querySelectorAll('.btn-level');
+
+levelButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    levelButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedLevel = Number(btn.dataset.level) || 1;
+  });
+});
+
+if (btnInstructions && instructionsPanel) {
+  btnInstructions.addEventListener('click', () => {
+    instructionsPanel.classList.toggle('hidden');
+  });
+}
+
+if (btnPlay && menuOverlay) {
+  btnPlay.addEventListener('click', () => {
+    menuOverlay.classList.add('hidden');
+    restartGame(selectedLevel);
+  });
+}
+
+function restartGame(startLevel = 1) {
   const { width, height, dpr } = gameState.viewport;
   Object.assign(gameState, new GameState());
   gameState.setViewport(width, height, dpr);
+  gameState.stats.level = startLevel;
   environment = new AdventureEnvironment(width, height);
+  environment.setLevel(startLevel);
   player = new Player(width / 2, height / 2);
   pressureGauge = new PressureGauge();
   tutorialLevel = new TutorialLevel();
+  tutorialLevel.level = startLevel;
   scoring = new ScoringSystem();
   feedback = new FeedbackSystem();
   throttleCooldown = 0;
@@ -169,7 +201,9 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (gameState.mode === 'WIN' || gameState.mode === 'LOSE') {
+  if (gameState.mode === 'MENU') {
+    // Render background studio behind menu
+  } else if (gameState.mode === 'WIN' || gameState.mode === 'LOSE') {
     if (input.isInteractJustPressed() || input.pointer.justPressed) {
       restartGame();
     }

@@ -10,6 +10,42 @@
   <div id="app">
     <canvas id="game-canvas" aria-label="G1336 Calligraphy Tachometer 2D Adventure Canvas"></canvas>
 
+    <!-- Main Menu Overlay -->
+    <section id="main-menu" class="menu-overlay">
+      <div class="menu-card">
+        <div class="menu-badge">G1336 ATELIER</div>
+        <h1 class="menu-title">CALLIGRAPHY TACHOMETER</h1>
+        <p class="menu-subtitle">Master ink-driven shaft speeds, coupled flywheels, and central pressure.</p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn-primary">PLAY STUDIO</button>
+          <button id="btn-instructions" class="btn-secondary">INSTRUCTIONS</button>
+        </div>
+
+        <div class="level-select">
+          <span class="section-label">SELECT LEVEL</span>
+          <div class="level-buttons">
+            <button class="btn-level active" data-level="1">1</button>
+            <button class="btn-level" data-level="2">2</button>
+            <button class="btn-level" data-level="3">3</button>
+            <button class="btn-level" data-level="4">4</button>
+            <button class="btn-level" data-level="5">5</button>
+          </div>
+        </div>
+
+        <div id="instructions-panel" class="instructions-panel hidden">
+          <p><strong>Goal:</strong> Align with seals, adjust shaft speed, synchronize flywheels, and keep central pressure below critical redline (90 PSI) while avoiding blotting ink spills.</p>
+        </div>
+
+        <div class="menu-controls">
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> / <kbd>Drag</kbd> Move</div>
+          <div><kbd>Q</kbd> / <kbd>R</kbd> / <kbd>Wheel</kbd> Shaft Throttle</div>
+          <div><kbd>E</kbd> / <kbd>Click</kbd> Activate / Vent</div>
+          <div><kbd>Space</kbd> Ink Surge · <kbd>P</kbd> Pause</div>
+        </div>
+      </div>
+    </section>
+
     <!-- Single-Screen HUD Overlay -->
     <header class="hud-top">
       <div class="brand">
