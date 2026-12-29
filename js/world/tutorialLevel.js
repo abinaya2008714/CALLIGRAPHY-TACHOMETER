@@ -11,6 +11,8 @@ export class TutorialLevel {
     this.transitionTimer = 0;
     this.level2HoldTimer = 0;
     this.level2Completed = false;
+    this.level3HoldTimer = 0;
+    this.level3Completed = false;
     this.pressureHoldTimer = 0;
     this.steps = [
       {
@@ -65,15 +67,38 @@ export class TutorialLevel {
     }
 
     // Level 2: Master Atelier challenge
-    if (!this.level2Completed) {
+    if (this.level === 2) {
+      if (!this.level2Completed) {
+        const ok =
+          context.gameState.stats.shaftThrottle >= 1.4 &&
+          context.environment.shaftSim.syncPercent >= 90 &&
+          context.pressureGauge.pressure < 85 &&
+          !context.player.inInkSpill;
+        this.level2HoldTimer = ok ? this.level2HoldTimer + dt : Math.max(0, this.level2HoldTimer - dt * 0.5);
+        if (this.level2HoldTimer >= 5.0) {
+          this.level2Completed = true;
+          this.transitionTimer = 0;
+        }
+      } else {
+        this.transitionTimer += dt;
+        if (this.transitionTimer >= 2.5) {
+          this.level = 3;
+          context.gameState.stats.level = 3;
+          context.environment.setLevel(3);
+        }
+      }
+      return;
+    }
+
+    // Level 3: Grand Clockwork Network
+    if (!this.level3Completed) {
       const ok =
-        context.gameState.stats.shaftThrottle >= 1.4 &&
-        context.environment.shaftSim.syncPercent >= 90 &&
-        context.pressureGauge.pressure < 85 &&
+        context.environment.shaftSim.syncPercent >= 85 &&
+        context.pressureGauge.pressure < 88 &&
         !context.player.inInkSpill;
-      this.level2HoldTimer = ok ? this.level2HoldTimer + dt : Math.max(0, this.level2HoldTimer - dt * 0.5);
-      if (this.level2HoldTimer >= 5.0) {
-        this.level2Completed = true;
+      this.level3HoldTimer = ok ? this.level3HoldTimer + dt : Math.max(0, this.level3HoldTimer - dt * 0.5);
+      if (this.level3HoldTimer >= 7.0) {
+        this.level3Completed = true;
       }
     }
   }
@@ -94,7 +119,31 @@ export class TutorialLevel {
     ctx.stroke();
 
     ctx.textAlign = 'center';
-    if (this.level === 2) {
+    if (this.level === 3) {
+      if (this.level3Completed) {
+        ctx.fillStyle = '#81c784';
+        ctx.font = '700 13px "Segoe UI", sans-serif';
+        ctx.fillText('LEVEL 3 COMPLETE · GRAND CLOCKWORK MASTERED', width / 2, y + 21);
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText('All G1336 Calligraphy Tachometer studios calibrated.', width / 2, y + 39);
+      } else {
+        ctx.fillStyle = '#d4af37';
+        ctx.font = '700 12px "Segoe UI", sans-serif';
+        ctx.fillText(
+          `LEVEL 3 · GRAND CLOCKWORK (${this.level3HoldTimer.toFixed(1)}s / 7.0s)`,
+          width / 2,
+          y + 20
+        );
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText(
+          'Counter changing shaft speeds: keep Sync >= 85% and Pressure < 88 PSI.',
+          width / 2,
+          y + 38
+        );
+      }
+    } else if (this.level === 2) {
       if (this.level2Completed) {
         ctx.fillStyle = '#81c784';
         ctx.font = '700 13px "Segoe UI", sans-serif';

@@ -72,6 +72,18 @@ export class AdventureEnvironment {
   #createFlywheels() {
     const cx = this.width / 2;
     const cy = this.height / 2;
+    if (this.level >= 3) {
+      return [
+        { x: cx - 310, y: cy - 160, radius: 44, spokes: 6, ratio: 1.1, redline: 5.8 },
+        { x: cx - 155, y: cy - 195, radius: 30, spokes: 5, ratio: -1.65, redline: 7.4 },
+        { x: cx + 285, y: cy - 150, radius: 50, spokes: 8, ratio: 0.95, redline: 5.2 },
+        { x: cx + 170, y: cy + 165, radius: 36, spokes: 6, ratio: -1.35, redline: 6.4 },
+        { x: cx - 225, y: cy + 145, radius: 34, spokes: 5, ratio: 1.3, redline: 6.2 },
+        { x: cx + 305, y: cy + 45, radius: 28, spokes: 4, ratio: -1.8, redline: 7.0 },
+        { x: cx - 40, y: cy - 140, radius: 26, spokes: 4, ratio: 1.4, redline: 6.8, independent: true },
+        { x: cx + 45, y: cy + 130, radius: 26, spokes: 4, ratio: -1.4, redline: 6.8, independent: true },
+      ];
+    }
     if (this.level >= 2) {
       return [
         { x: cx - 300, y: cy - 155, radius: 44, spokes: 6, ratio: 1.05, redline: 6.0 },
@@ -144,7 +156,8 @@ export class AdventureEnvironment {
 
     this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
     const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
-    const targetSpeed = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4) * throttle;
+    const level3Wave = this.level >= 3 ? Math.sin(this.hazardTime * 0.9) * 0.65 : 0;
+    const targetSpeed = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4 + level3Wave) * throttle;
     this.shaftSim.update(dt, targetSpeed);
     this.wheelAngle = this.shaftSim.units[0]?.angle ?? 0;
 
@@ -361,7 +374,9 @@ export class AdventureEnvironment {
     for (let idx = 0; idx < this.flywheels.length; idx++) {
       const fw = this.flywheels[idx];
       const unit = this.shaftSim.units[idx];
-      const angle = unit?.angle ?? this.wheelAngle * fw.ratio;
+      const angle = fw.independent
+        ? this.hazardTime * fw.ratio * 2.2
+        : unit?.angle ?? this.wheelAngle * fw.ratio;
       const loadRatio = unit?.loadRatio ?? 0;
       const rimColor = loadRatio >= 1.0 ? '#c94a4a' : loadRatio >= 0.8 ? '#e08b36' : '#5a4228';
       ctx.save();
