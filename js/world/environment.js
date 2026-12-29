@@ -62,10 +62,10 @@ export class AdventureEnvironment {
     const cx = this.width / 2;
     const cy = this.height / 2;
     return [
-      { x: cx - 290, y: cy - 150, radius: 46, spokes: 6, ratio: 1 },
-      { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.5 },
-      { x: cx + 270, y: cy - 140, radius: 52, spokes: 8, ratio: 0.85 },
-      { x: cx + 155, y: cy + 165, radius: 36, spokes: 6, ratio: -1.2 },
+      { x: cx - 290, y: cy - 150, radius: 46, spokes: 6, ratio: 1, redline: 6.5 },
+      { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.5, redline: 8.5 },
+      { x: cx + 270, y: cy - 140, radius: 52, spokes: 8, ratio: 0.85, redline: 5.8 },
+      { x: cx + 155, y: cy + 165, radius: 36, spokes: 6, ratio: -1.2, redline: 7.2 },
     ];
   }
 
@@ -314,7 +314,10 @@ export class AdventureEnvironment {
     // Connected rotating flywheels
     for (let idx = 0; idx < this.flywheels.length; idx++) {
       const fw = this.flywheels[idx];
-      const angle = this.shaftSim.units[idx]?.angle ?? this.wheelAngle * fw.ratio;
+      const unit = this.shaftSim.units[idx];
+      const angle = unit?.angle ?? this.wheelAngle * fw.ratio;
+      const loadRatio = unit?.loadRatio ?? 0;
+      const rimColor = loadRatio >= 1.0 ? '#c94a4a' : loadRatio >= 0.8 ? '#e08b36' : '#5a4228';
       ctx.save();
       ctx.translate(fw.x, fw.y);
       ctx.rotate(angle);
@@ -322,7 +325,7 @@ export class AdventureEnvironment {
       // Outer rim
       ctx.beginPath();
       ctx.arc(0, 0, fw.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = '#5a4228';
+      ctx.strokeStyle = rimColor;
       ctx.lineWidth = 6;
       ctx.stroke();
 
