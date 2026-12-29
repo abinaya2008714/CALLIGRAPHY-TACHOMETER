@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1336 — Calligraphy Tachometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="G1336 Calligraphy Tachometer 2D Adventure Canvas"></canvas>
+
+    <!-- Single-Screen HUD Overlay -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-code">G1336</span>
+        <span class="brand-title">CALLIGRAPHY TACHOMETER</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">STROKE RPM</span>
+          <span id="hud-rpm" class="stat-value">0000</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">INK FLOW</span>
+          <span id="hud-ink" class="stat-value">100%</span>
+        </div>
+      </div>
+    </header>
+
+    <footer class="hud-bottom">
+      <div class="controls-hint">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> Move</span>
+        <span><kbd>Space</kbd> Ink Surge</span>
+        <span><kbd>Mouse</kbd> Aim / Trace</span>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
