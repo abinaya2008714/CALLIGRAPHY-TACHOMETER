@@ -4,6 +4,7 @@ import { AdventureEnvironment } from './world/environment.js';
 import { Player } from './entities/player.js';
 import { Tachometer } from './ui/tachometer.js';
 import { PressureGauge } from './ui/pressureGauge.js';
+import { TutorialLevel } from './world/tutorialLevel.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -14,6 +15,7 @@ const environment = new AdventureEnvironment(gameState.viewport.width, gameState
 const player = new Player(gameState.viewport.width / 2, gameState.viewport.height / 2);
 const tachometer = new Tachometer();
 const pressureGauge = new PressureGauge();
+const tutorialLevel = new TutorialLevel();
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -47,6 +49,7 @@ function updatePhysics(dt) {
   environment.update(dt, player, input, gameState);
   tachometer.update(dt, player, gameState);
   pressureGauge.update(dt, environment.shaftSim, gameState.stats.shaftThrottle, player.inInkSpill);
+  tutorialLevel.update(dt, { gameState, environment, pressureGauge });
 
   gameState.stats.rpm = Math.round(tachometer.displayRpm);
   gameState.stats.ink = Math.round(player.ink);
@@ -61,6 +64,7 @@ function renderScene() {
   player.render(ctx);
   tachometer.render(ctx, width, height);
   pressureGauge.render(ctx, width, height);
+  tutorialLevel.render(ctx, width);
 
   if (gameState.isPaused()) {
     ctx.save();
