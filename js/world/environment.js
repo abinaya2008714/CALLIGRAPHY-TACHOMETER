@@ -8,6 +8,8 @@ export class AdventureEnvironment {
     this.width = width;
     this.height = height;
     this.wheelAngle = 0;
+    this.equipmentBoost = 0;
+    this.nearbyEquipment = null;
     this.motes = this.#createMotes(32);
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
@@ -56,9 +58,34 @@ export class AdventureEnvironment {
     ];
   }
 
-  update(dt, player) {
-    const speedFactor = 0.4 + (player.getSpeed() / player.baseSpeed) * 2.4;
+  update(dt, player, input) {
+    this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
+    const speedFactor = 0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4;
     this.wheelAngle += dt * speedFactor;
+
+    // Check proximity to mechanical tachometer equipment (flywheels & inkwell rig)
+    this.nearbyEquipment = null;
+    for (const fw of this.flywheels) {
+      if (Math.hypot(player.x - fw.x, player.y - fw.y) <= fw.radius + player.radius + 20) {
+        this.nearbyEquipment = { x: fw.x, y: fw.y - fw.radius - 14, label: '[E] Spin Flywheel' };
+        break;
+      }
+    }
+    if (!this.nearbyEquipment) {
+      const inkX = this.width * 0.14;
+      const inkY = this.height * 0.78;
+      if (Math.hypot(player.x - inkX, player.y - inkY) <= 44) {
+        this.nearbyEquipment = { x: inkX, y: inkY - 36, label: '[E] Refill Ink' };
+      }
+    }
+
+    if (this.nearbyEquipment && input && input.isInteractJustPressed()) {
+      if (this.nearbyEquipment.label.includes('Flywheel')) {
+        this.equipmentBoost = 1.5;
+      } else {
+        player.ink = 100;
+      }
+    }
 
     for (const mote of this.motes) {
       mote.x += mote.vx * dt;
@@ -84,6 +111,28 @@ export class AdventureEnvironment {
     this.#renderAntiqueRigs(ctx);
     this.#renderSeals(ctx);
     this.#renderMotes(ctx);
+    this.#renderInteractionPrompt(ctx);
+  }
+
+  #renderInteractionPrompt(ctx) {
+    if (!this.nearbyEquipment) return;
+    const { x, y, label } = this.nearbyEquipment;
+    ctx.save();
+    ctx.font = '600 12px "Segoe UI", sans-serif';
+    const textW = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(15, 17, 21, 0.85)';
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x - textW / 2 - 10, y - 12, textW + 20, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#d4af37';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y);
+    ctx.restore();
   }
 
   #renderParchment(ctx) {

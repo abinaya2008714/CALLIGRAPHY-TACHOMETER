@@ -81,6 +81,10 @@ export class InputHandler {
     return this.justPressedKeys.has('KeyP') || this.justPressedKeys.has('Escape');
   }
 
+  isInteractJustPressed() {
+    return this.justPressedKeys.has('KeyE') || this.justPressedKeys.has('Enter');
+  }
+
   endFrame() {
     this.justPressedKeys.clear();
     this.pointer.justPressed = false;

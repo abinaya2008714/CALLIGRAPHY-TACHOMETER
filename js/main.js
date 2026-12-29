@@ -31,7 +31,7 @@ window.addEventListener('resize', resizeCanvas);
 
 function updatePhysics(dt) {
   player.update(dt, input, gameState.viewport, gameState);
-  environment.update(dt, player);
+  environment.update(dt, player, input);
   tachometer.update(dt, player);
 
   gameState.stats.rpm = Math.round(tachometer.displayRpm);
