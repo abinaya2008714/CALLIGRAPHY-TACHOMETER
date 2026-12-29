@@ -3,6 +3,7 @@ import {
   resolveRectCollision,
   clampToParchmentBounds,
 } from '../engine/collision.js';
+import { ShaftSimulation } from '../engine/shaftSimulation.js';
 
 /**
  * AdventureEnvironment renders the Scroll Parchment Studio Environment:
@@ -20,6 +21,7 @@ export class AdventureEnvironment {
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
     this.inkSpills = this.#createInkSpills();
+    this.shaftSim = new ShaftSimulation(this.flywheels);
   }
 
   resize(width, height) {
@@ -28,6 +30,7 @@ export class AdventureEnvironment {
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
     this.inkSpills = this.#createInkSpills();
+    this.shaftSim.setUnits(this.flywheels);
   }
 
   #createMotes(count) {
@@ -105,8 +108,9 @@ export class AdventureEnvironment {
   update(dt, player, input, gameState) {
     this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
     const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
-    const speedFactor = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4) * throttle;
-    this.wheelAngle += dt * speedFactor;
+    const targetSpeed = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4) * throttle;
+    this.shaftSim.update(dt, targetSpeed);
+    this.wheelAngle = this.shaftSim.units[0]?.angle ?? 0;
 
     // Check proximity to mechanical tachometer equipment (flywheels & inkwell rig)
     this.nearbyEquipment = null;
@@ -308,8 +312,9 @@ export class AdventureEnvironment {
     }
 
     // Connected rotating flywheels
-    for (const fw of this.flywheels) {
-      const angle = this.wheelAngle * fw.ratio;
+    for (let idx = 0; idx < this.flywheels.length; idx++) {
+      const fw = this.flywheels[idx];
+      const angle = this.shaftSim.units[idx]?.angle ?? this.wheelAngle * fw.ratio;
       ctx.save();
       ctx.translate(fw.x, fw.y);
       ctx.rotate(angle);
