@@ -1,19 +1,23 @@
 /**
- * AdventureEnvironment renders the single-screen 2D parchment & ink-wash world,
- * ambient floating motes, and interactive calligraphy seal nodes.
+ * AdventureEnvironment renders the Scroll Parchment Studio Environment:
+ * aged parchment with scroll dowels, decorative calligraphy flourishes,
+ * antique writing rigs, interconnected shafts, and rotating flywheels.
  */
 export class AdventureEnvironment {
   constructor(width, height) {
     this.width = width;
     this.height = height;
-    this.motes = this.#createMotes(36);
+    this.wheelAngle = 0;
+    this.motes = this.#createMotes(32);
     this.seals = this.#createSeals();
+    this.flywheels = this.#createFlywheels();
   }
 
   resize(width, height) {
     this.width = width;
     this.height = height;
     this.seals = this.#createSeals();
+    this.flywheels = this.#createFlywheels();
   }
 
   #createMotes(count) {
@@ -22,10 +26,10 @@ export class AdventureEnvironment {
       motes.push({
         x: Math.random() * this.width,
         y: Math.random() * this.height,
-        r: 1 + Math.random() * 2.2,
-        vx: (Math.random() - 0.5) * 12,
-        vy: -6 - Math.random() * 14,
-        alpha: 0.15 + Math.random() * 0.35,
+        r: 1 + Math.random() * 2,
+        vx: (Math.random() - 0.5) * 10,
+        vy: -5 - Math.random() * 10,
+        alpha: 0.15 + Math.random() * 0.28,
       });
     }
     return motes;
@@ -37,15 +41,28 @@ export class AdventureEnvironment {
     return [
       { x: cx - 220, y: cy - 110, radius: 22, label: 'I', active: false },
       { x: cx + 220, y: cy - 110, radius: 22, label: 'II', active: false },
-      { x: cx, y: cy + 140, radius: 26, label: 'G1336', active: false },
+      { x: cx, y: cy + 145, radius: 26, label: 'G1336', active: false },
+    ];
+  }
+
+  #createFlywheels() {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    return [
+      { x: cx - 290, y: cy - 150, radius: 46, spokes: 6, ratio: 1 },
+      { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.5 },
+      { x: cx + 270, y: cy - 140, radius: 52, spokes: 8, ratio: 0.85 },
+      { x: cx + 155, y: cy + 165, radius: 36, spokes: 6, ratio: -1.2 },
     ];
   }
 
   update(dt, player) {
+    const speedFactor = 0.4 + (player.getSpeed() / player.baseSpeed) * 2.4;
+    this.wheelAngle += dt * speedFactor;
+
     for (const mote of this.motes) {
       mote.x += mote.vx * dt;
       mote.y += mote.vy * dt;
-
       if (mote.y < -10) {
         mote.y = this.height + 10;
         mote.x = Math.random() * this.width;
@@ -61,47 +78,238 @@ export class AdventureEnvironment {
   }
 
   render(ctx) {
-    // Subtle calligraphy ruling grid
+    this.#renderParchment(ctx);
+    this.#renderCalligraphyBackground(ctx);
+    this.#renderShaftsAndFlywheels(ctx);
+    this.#renderAntiqueRigs(ctx);
+    this.#renderSeals(ctx);
+    this.#renderMotes(ctx);
+  }
+
+  #renderParchment(ctx) {
+    const grad = ctx.createRadialGradient(
+      this.width / 2,
+      this.height / 2,
+      Math.min(this.width, this.height) * 0.15,
+      this.width / 2,
+      this.height / 2,
+      Math.max(this.width, this.height) * 0.75
+    );
+    grad.addColorStop(0, '#f3e7c9');
+    grad.addColorStop(0.65, '#dfd0ab');
+    grad.addColorStop(1, '#b99f72');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Left & Right wooden scroll dowels with brass caps
+    const dowelW = 16;
+    const drawDowel = (x) => {
+      const dGrad = ctx.createLinearGradient(x, 0, x + dowelW, 0);
+      dGrad.addColorStop(0, '#4a321f');
+      dGrad.addColorStop(0.5, '#7a5436');
+      dGrad.addColorStop(1, '#3b2616');
+      ctx.fillStyle = dGrad;
+      ctx.fillRect(x, 0, dowelW, this.height);
+
+      ctx.fillStyle = '#c89d3c';
+      ctx.fillRect(x - 2, 18, dowelW + 4, 14);
+      ctx.fillRect(x - 2, this.height - 32, dowelW + 4, 14);
+    };
+
+    drawDowel(0);
+    drawDowel(this.width - dowelW);
+  }
+
+  #renderCalligraphyBackground(ctx) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.05)';
+
+    // Faint calligraphy baseline & ascender/descender ruling
+    ctx.strokeStyle = 'rgba(92, 67, 40, 0.11)';
     ctx.lineWidth = 1;
     const step = 64;
-    for (let x = 0; x < this.width; x += step) {
+    for (let y = 72; y < this.height - 40; y += step) {
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y < this.height; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
+      ctx.moveTo(32, y);
+      ctx.lineTo(this.width - 32, y);
       ctx.stroke();
     }
 
-    // Calligraphy seal nodes
+    // Decorative sweeping calligraphy flourishes
+    ctx.strokeStyle = 'rgba(58, 39, 24, 0.12)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(this.width * 0.16, this.height * 0.72);
+    ctx.bezierCurveTo(
+      this.width * 0.32,
+      this.height * 0.28,
+      this.width * 0.68,
+      this.height * 0.82,
+      this.width * 0.84,
+      this.height * 0.32
+    );
+    ctx.stroke();
+
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(this.width * 0.22, this.height * 0.24);
+    ctx.quadraticCurveTo(
+      this.width * 0.5,
+      this.height * 0.12,
+      this.width * 0.78,
+      this.height * 0.26
+    );
+    ctx.stroke();
+
+    // Watermark studio script
+    ctx.fillStyle = 'rgba(65, 44, 24, 0.08)';
+    ctx.font = 'italic 700 44px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('G1336 Atelier', this.width / 2, this.height / 2 + 10);
+
+    ctx.restore();
+  }
+
+  #renderShaftsAndFlywheels(ctx) {
+    ctx.save();
+
+    // Interconnected brass/iron shafts between flywheels
+    const pairs = [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [0, 3],
+    ];
+    for (const [aIdx, bIdx] of pairs) {
+      const a = this.flywheels[aIdx];
+      const b = this.flywheels[bIdx];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = 'rgba(62, 49, 36, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = 'rgba(205, 166, 78, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Connected rotating flywheels
+    for (const fw of this.flywheels) {
+      const angle = this.wheelAngle * fw.ratio;
+      ctx.save();
+      ctx.translate(fw.x, fw.y);
+      ctx.rotate(angle);
+
+      // Outer rim
+      ctx.beginPath();
+      ctx.arc(0, 0, fw.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#5a4228';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, fw.radius - 2, 0, Math.PI * 2);
+      ctx.strokeStyle = '#c89d3c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Spokes
+      for (let i = 0; i < fw.spokes; i++) {
+        const a = (i / fw.spokes) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * (fw.radius - 4), Math.sin(a) * (fw.radius - 4));
+        ctx.strokeStyle = '#6f5132';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Hub
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#c89d3c';
+      ctx.fill();
+      ctx.strokeStyle = '#3b2616';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  #renderAntiqueRigs(ctx) {
+    ctx.save();
+
+    // Antique Inkwell & Quill Rig (left-lower studio desk)
+    const inkX = this.width * 0.14;
+    const inkY = this.height * 0.78;
+    ctx.fillStyle = '#3a2b1e';
+    ctx.fillRect(inkX - 24, inkY - 12, 48, 24);
+    ctx.strokeStyle = '#c89d3c';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(inkX - 24, inkY - 12, 48, 24);
+
+    // Inkwell bottle
+    ctx.beginPath();
+    ctx.arc(inkX - 8, inkY - 2, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#181a20';
+    ctx.fill();
+    ctx.strokeStyle = '#c89d3c';
+    ctx.stroke();
+
+    // Quill feather
+    ctx.beginPath();
+    ctx.moveTo(inkX - 6, inkY - 4);
+    ctx.quadraticCurveTo(inkX + 18, inkY - 34, inkX + 32, inkY - 42);
+    ctx.strokeStyle = '#f5eedc';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Brass Drafting Arm Rig (top-center)
+    const rigX = this.width / 2;
+    const rigY = 74;
+    ctx.fillStyle = '#4a3522';
+    ctx.fillRect(rigX - 40, rigY - 6, 80, 12);
+    ctx.strokeStyle = '#c89d3c';
+    ctx.strokeRect(rigX - 40, rigY - 6, 80, 12);
+
+    ctx.restore();
+  }
+
+  #renderSeals(ctx) {
+    ctx.save();
     for (const seal of this.seals) {
       ctx.beginPath();
       ctx.arc(seal.x, seal.y, seal.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = seal.active ? 'rgba(212, 175, 55, 0.9)' : 'rgba(212, 175, 55, 0.25)';
-      ctx.lineWidth = seal.active ? 2.5 : 1.5;
+      ctx.strokeStyle = seal.active ? '#9e2a2b' : 'rgba(158, 42, 43, 0.45)';
+      ctx.lineWidth = seal.active ? 3 : 1.5;
       ctx.stroke();
 
-      ctx.fillStyle = seal.active ? 'rgba(212, 175, 55, 0.16)' : 'rgba(212, 175, 55, 0.04)';
+      ctx.fillStyle = seal.active ? 'rgba(158, 42, 43, 0.28)' : 'rgba(158, 42, 43, 0.1)';
       ctx.fill();
 
-      ctx.fillStyle = seal.active ? '#d4af37' : 'rgba(238, 240, 244, 0.45)';
-      ctx.font = '600 11px "Segoe UI", sans-serif';
+      ctx.fillStyle = seal.active ? '#6d1718' : 'rgba(82, 42, 32, 0.7)';
+      ctx.font = '700 11px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(seal.label, seal.x, seal.y);
     }
+    ctx.restore();
+  }
 
-    // Ambient ink motes
+  #renderMotes(ctx) {
+    ctx.save();
     for (const mote of this.motes) {
       ctx.beginPath();
       ctx.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(212, 175, 55, ${mote.alpha})`;
+      ctx.fillStyle = `rgba(180, 130, 40, ${mote.alpha})`;
       ctx.fill();
     }
     ctx.restore();
