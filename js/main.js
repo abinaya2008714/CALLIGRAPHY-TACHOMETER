@@ -30,10 +30,20 @@ resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
 function updatePhysics(dt) {
+  const throttleDelta = input.getThrottleDelta(dt);
+  if (throttleDelta !== 0) {
+    gameState.stats.shaftThrottle = Math.max(0.25, Math.min(2.5, gameState.stats.shaftThrottle + throttleDelta));
+  }
+  if (gameState.stats.shaftThrottle > 1.2 && player.ink > 0) {
+    player.ink = Math.max(0, player.ink - (gameState.stats.shaftThrottle - 1.2) * 8 * dt);
+  } else if (player.ink <= 0 && gameState.stats.shaftThrottle > 1.0) {
+    gameState.stats.shaftThrottle = 1.0;
+  }
+
   player.update(dt, input, gameState.viewport, gameState);
   environment.resolveCollisions(player);
-  environment.update(dt, player, input);
-  tachometer.update(dt, player);
+  environment.update(dt, player, input, gameState);
+  tachometer.update(dt, player, gameState);
 
   gameState.stats.rpm = Math.round(tachometer.displayRpm);
   gameState.stats.ink = Math.round(player.ink);

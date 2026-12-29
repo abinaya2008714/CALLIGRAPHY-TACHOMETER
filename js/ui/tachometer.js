@@ -10,10 +10,12 @@ export class Tachometer {
     this.maxRpm = 6000;
   }
 
-  update(dt, player) {
+  update(dt, player, gameState) {
+    const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
     const maxSpeed = player.baseSpeed * player.surgeMultiplier;
-    const targetRpm = Math.round((player.getSpeed() / maxSpeed) * this.maxRpm);
+    const targetRpm = Math.round((player.getSpeed() / maxSpeed) * this.maxRpm * throttle);
     this.displayRpm += (targetRpm - this.displayRpm) * Math.min(1, dt * 12);
+    this.throttle = throttle;
 
     if (this.rpmElement) {
       this.rpmElement.textContent = String(Math.round(this.displayRpm)).padStart(4, '0');
@@ -70,7 +72,7 @@ export class Tachometer {
     ctx.fillStyle = 'rgba(238, 240, 244, 0.6)';
     ctx.font = '600 9px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('G1336', cx, cy + 26);
+    ctx.fillText(`G1336 · ${(this.throttle ?? 1).toFixed(2)}x`, cx, cy + 26);
 
     ctx.restore();
   }

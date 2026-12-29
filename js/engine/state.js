@@ -18,6 +18,7 @@ export class GameState {
     this.stats = {
       rpm: 0,
       ink: 100,
+      shaftThrottle: 1.0,
       activeSeals: 0,
       distanceTraveled: 0,
     };

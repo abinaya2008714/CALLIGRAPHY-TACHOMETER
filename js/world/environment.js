@@ -102,9 +102,10 @@ export class AdventureEnvironment {
     );
   }
 
-  update(dt, player, input) {
+  update(dt, player, input, gameState) {
     this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
-    const speedFactor = 0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4;
+    const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
+    const speedFactor = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4) * throttle;
     this.wheelAngle += dt * speedFactor;
 
     // Check proximity to mechanical tachometer equipment (flywheels & inkwell rig)

@@ -11,6 +11,7 @@ export class InputHandler {
       active: false,
       isDown: false,
       justPressed: false,
+      wheelDelta: 0,
     };
 
     window.addEventListener('keydown', (e) => {
@@ -53,6 +54,10 @@ export class InputHandler {
     canvas.addEventListener('mouseleave', () => {
       this.pointer.active = false;
     });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.pointer.wheelDelta += Math.sign(e.deltaY);
+    }, { passive: false });
   }
 
   getMovementVector() {
@@ -85,8 +90,19 @@ export class InputHandler {
     return this.justPressedKeys.has('KeyE') || this.justPressedKeys.has('Enter');
   }
 
+  getThrottleDelta(dt) {
+    let delta = 0;
+    if (this.keys.has('BracketRight') || this.keys.has('KeyR')) delta += 0.85 * dt;
+    if (this.keys.has('BracketLeft') || this.keys.has('KeyQ')) delta -= 0.85 * dt;
+    if (this.pointer.wheelDelta !== 0) {
+      delta -= this.pointer.wheelDelta * 0.12;
+    }
+    return delta;
+  }
+
   endFrame() {
     this.justPressedKeys.clear();
     this.pointer.justPressed = false;
+    this.pointer.wheelDelta = 0;
   }
 }
