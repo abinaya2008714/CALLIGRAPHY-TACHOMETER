@@ -1,3 +1,9 @@
+import {
+  resolveCircleCollision,
+  resolveRectCollision,
+  clampToParchmentBounds,
+} from '../engine/collision.js';
+
 /**
  * AdventureEnvironment renders the Scroll Parchment Studio Environment:
  * aged parchment with scroll dowels, decorative calligraphy flourishes,
@@ -13,6 +19,7 @@ export class AdventureEnvironment {
     this.motes = this.#createMotes(32);
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
+    this.inkSpills = this.#createInkSpills();
   }
 
   resize(width, height) {
@@ -20,6 +27,7 @@ export class AdventureEnvironment {
     this.height = height;
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
+    this.inkSpills = this.#createInkSpills();
   }
 
   #createMotes(count) {
@@ -56,6 +64,42 @@ export class AdventureEnvironment {
       { x: cx + 270, y: cy - 140, radius: 52, spokes: 8, ratio: 0.85 },
       { x: cx + 155, y: cy + 165, radius: 36, spokes: 6, ratio: -1.2 },
     ];
+  }
+
+  #createInkSpills() {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    return [
+      { x: cx - 120, y: cy + 65, radius: 34 },
+      { x: cx + 135, y: cy - 45, radius: 28 },
+    ];
+  }
+
+  getMechanicalObstacles() {
+    const inkX = this.width * 0.14;
+    const inkY = this.height * 0.78;
+    const rigX = this.width / 2;
+    const rigY = 74;
+    return [
+      { x: inkX - 24, y: inkY - 12, w: 48, h: 24 },
+      { x: rigX - 40, y: rigY - 6, w: 80, h: 12 },
+    ];
+  }
+
+  resolveCollisions(player) {
+    clampToParchmentBounds(player, { width: this.width, height: this.height }, 20, 16);
+
+    for (const fw of this.flywheels) {
+      resolveCircleCollision(player, fw.x, fw.y, fw.radius);
+    }
+
+    for (const rect of this.getMechanicalObstacles()) {
+      resolveRectCollision(player, rect);
+    }
+
+    player.inInkSpill = this.inkSpills.some(
+      (spill) => Math.hypot(player.x - spill.x, player.y - spill.y) < spill.radius + player.radius * 0.5
+    );
   }
 
   update(dt, player, input) {
@@ -107,11 +151,26 @@ export class AdventureEnvironment {
   render(ctx) {
     this.#renderParchment(ctx);
     this.#renderCalligraphyBackground(ctx);
+    this.#renderInkSpills(ctx);
     this.#renderShaftsAndFlywheels(ctx);
     this.#renderAntiqueRigs(ctx);
     this.#renderSeals(ctx);
     this.#renderMotes(ctx);
     this.#renderInteractionPrompt(ctx);
+  }
+
+  #renderInkSpills(ctx) {
+    ctx.save();
+    for (const spill of this.inkSpills) {
+      ctx.beginPath();
+      ctx.arc(spill.x, spill.y, spill.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20, 18, 24, 0.52)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20, 18, 24, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   #renderInteractionPrompt(ctx) {

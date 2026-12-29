@@ -31,6 +31,7 @@ window.addEventListener('resize', resizeCanvas);
 
 function updatePhysics(dt) {
   player.update(dt, input, gameState.viewport, gameState);
+  environment.resolveCollisions(player);
   environment.update(dt, player, input);
   tachometer.update(dt, player);
 

@@ -15,6 +15,7 @@ export class Player {
     this.facingAngle = -Math.PI / 2;
     this.animTime = 0;
     this.isMoving = false;
+    this.inInkSpill = false;
     this.trail = [];
   }
 
@@ -33,7 +34,8 @@ export class Player {
     }
 
     const surging = input.isSurgePressed() && this.ink > 2 && (move.x !== 0 || move.y !== 0);
-    const speed = this.baseSpeed * (surging ? this.surgeMultiplier : 1);
+    const spillFactor = this.inInkSpill ? 0.55 : 1;
+    const speed = this.baseSpeed * (surging ? this.surgeMultiplier : 1) * spillFactor;
 
     // Smooth acceleration & damping
     const targetVx = move.x * speed;
