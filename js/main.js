@@ -54,7 +54,13 @@ function updatePhysics(dt) {
   environment.resolveCollisions(player);
   environment.update(dt, player, input, gameState);
   tachometer.update(dt, player, gameState);
-  pressureGauge.update(dt, environment.shaftSim, gameState.stats.shaftThrottle, player.inInkSpill);
+  pressureGauge.update(
+    dt,
+    environment.shaftSim,
+    gameState.stats.shaftThrottle,
+    player.inInkSpill,
+    gameState.stats.level
+  );
   tutorialLevel.update(dt, { gameState, environment, pressureGauge, player });
 
   gameState.stats.rpm = Math.round(tachometer.displayRpm);

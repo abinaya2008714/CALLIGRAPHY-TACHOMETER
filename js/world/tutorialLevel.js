@@ -15,6 +15,8 @@ export class TutorialLevel {
     this.level3Completed = false;
     this.level4HoldTimer = 0;
     this.level4Completed = false;
+    this.level5HoldTimer = 0;
+    this.level5Completed = false;
     this.pressureHoldTimer = 0;
     this.steps = [
       {
@@ -116,14 +118,37 @@ export class TutorialLevel {
     }
 
     // Level 4: Gauntlet of the Grand Nib
-    if (!this.level4Completed) {
+    if (this.level === 4) {
+      if (!this.level4Completed) {
+        const ok =
+          context.environment.shaftSim.syncPercent >= 85 &&
+          context.pressureGauge.pressure < 90 &&
+          !context.player.inInkSpill;
+        this.level4HoldTimer = ok ? this.level4HoldTimer + dt : Math.max(0, this.level4HoldTimer - dt * 0.5);
+        if (this.level4HoldTimer >= 8.0) {
+          this.level4Completed = true;
+          this.transitionTimer = 0;
+        }
+      } else {
+        this.transitionTimer += dt;
+        if (this.transitionTimer >= 2.5) {
+          this.level = 5;
+          context.gameState.stats.level = 5;
+          context.environment.setLevel(5);
+        }
+      }
+      return;
+    }
+
+    // Level 5: Ultimate High-Pressure Finale
+    if (!this.level5Completed) {
       const ok =
         context.environment.shaftSim.syncPercent >= 85 &&
         context.pressureGauge.pressure < 90 &&
         !context.player.inInkSpill;
-      this.level4HoldTimer = ok ? this.level4HoldTimer + dt : Math.max(0, this.level4HoldTimer - dt * 0.5);
-      if (this.level4HoldTimer >= 8.0) {
-        this.level4Completed = true;
+      this.level5HoldTimer = ok ? this.level5HoldTimer + dt : Math.max(0, this.level5HoldTimer - dt * 0.5);
+      if (this.level5HoldTimer >= 10.0) {
+        this.level5Completed = true;
       }
     }
   }
@@ -144,7 +169,31 @@ export class TutorialLevel {
     ctx.stroke();
 
     ctx.textAlign = 'center';
-    if (this.level === 4) {
+    if (this.level === 5) {
+      if (this.level5Completed) {
+        ctx.fillStyle = '#81c784';
+        ctx.font = '700 13px "Segoe UI", sans-serif';
+        ctx.fillText('LEVEL 5 COMPLETE · G1336 SUPREME MASTER', width / 2, y + 21);
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText('All 5 Calligraphy Tachometer Studios mastered under extreme pressure!', width / 2, y + 39);
+      } else {
+        ctx.fillStyle = '#c94a4a';
+        ctx.font = '700 12px "Segoe UI", sans-serif';
+        ctx.fillText(
+          `LEVEL 5 · HIGH-PRESSURE FINALE (${this.level5HoldTimer.toFixed(1)}s / 10.0s)`,
+          width / 2,
+          y + 20
+        );
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText(
+          'Rapid pressure surge! Keep Pressure < 90 PSI, Sync >= 85%, and dodge Ink Spills.',
+          width / 2,
+          y + 38
+        );
+      }
+    } else if (this.level === 4) {
       if (this.level4Completed) {
         ctx.fillStyle = '#81c784';
         ctx.font = '700 13px "Segoe UI", sans-serif';

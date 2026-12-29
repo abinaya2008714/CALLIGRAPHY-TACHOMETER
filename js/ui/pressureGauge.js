@@ -12,7 +12,7 @@ export class PressureGauge {
     this.pulseTime = 0;
   }
 
-  update(dt, shaftSim, shaftThrottle, inInkSpill = false) {
+  update(dt, shaftSim, shaftThrottle, inInkSpill = false, level = 1) {
     this.pulseTime += dt;
 
     const avgLoad =
@@ -21,12 +21,14 @@ export class PressureGauge {
         : 0;
 
     const hazardSpike = inInkSpill ? 14 : 0;
+    const level5Surge = level >= 5 ? 16 : 0;
     const targetPressure = Math.min(
       this.maxPressure,
-      15 + avgLoad * 70 * Math.max(0.6, shaftThrottle * 0.85) + (shaftSim.anyRedlining ? 18 : 0) + hazardSpike
+      15 + avgLoad * 70 * Math.max(0.6, shaftThrottle * 0.85) + (shaftSim.anyRedlining ? 18 : 0) + hazardSpike + level5Surge
     );
 
-    const rate = targetPressure > this.pressure ? 3.2 : 1.8;
+    const riseRate = level >= 5 ? 4.8 : 3.2;
+    const rate = targetPressure > this.pressure ? riseRate : 1.8;
     this.pressure += (targetPressure - this.pressure) * Math.min(1, dt * rate);
 
     if (this.pressure >= this.criticalThreshold) {

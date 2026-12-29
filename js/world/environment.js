@@ -178,7 +178,7 @@ export class AdventureEnvironment {
     this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
     const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
     const level3Wave = this.level >= 3 ? Math.sin(this.hazardTime * 0.9) * 0.65 : 0;
-    const level4SpeedMult = this.level >= 4 ? 1.35 : 1.0;
+    const level4SpeedMult = this.level >= 5 ? 1.5 : this.level >= 4 ? 1.35 : 1.0;
     const targetSpeed =
       (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4 + level3Wave) *
       throttle *
