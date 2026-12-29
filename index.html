@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>G1336 — Calligraphy Tachometer</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
   <div id="app">
     <canvas id="game-canvas" aria-label="G1336 Calligraphy Tachometer 2D Adventure Canvas"></canvas>
@@ -34,7 +36,8 @@
         </div>
 
         <div id="instructions-panel" class="instructions-panel hidden">
-          <p><strong>Goal:</strong> Align with seals, adjust shaft speed, synchronize flywheels, and keep central pressure below critical redline (90 PSI) while avoiding blotting ink spills.</p>
+          <p><strong>Goal:</strong> Align with seals, adjust shaft speed, synchronize flywheels, and keep central
+            pressure below critical redline (90 PSI) while avoiding blotting ink spills.</p>
         </div>
 
         <div class="menu-controls">
@@ -99,4 +102,2270 @@
 
   <script type="module" src="js/main.js"></script>
 </body>
+
+</html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1336 — Calligraphy Tachometer</title>
+  <style>
+    :root {
+      --bg-ink: #0f1115;
+      --bg-parchment: #181b22;
+      --accent-gold: #d4af37;
+      --accent-crimson: #c94a4a;
+      --text-primary: #eef0f4;
+      --text-muted: #8b93a7;
+      --hud-glass: rgba(15, 17, 21, 0.72);
+      --hud-border: rgba(212, 175, 55, 0.28);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-ink);
+      color: var(--text-primary);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      touch-action: none;
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #d8c293;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      margin: 0 2px;
+      font-size: 0.7rem;
+      font-family: inherit;
+      color: var(--accent-gold);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 4px;
+    }
+
+    /* Main Menu Overlay */
+    .menu-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 17, 21, 0.78);
+      backdrop-filter: blur(8px);
+    }
+
+    .menu-overlay.hidden {
+      display: none;
+    }
+
+    .menu-card {
+      width: min(480px, 92vw);
+      background: rgba(22, 25, 32, 0.95);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .menu-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+    }
+
+    .menu-title {
+      font-size: 1.55rem;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .menu-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .menu-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    .btn-level {
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-gold);
+      color: #12141a;
+      border: none;
+      padding: 10px 22px;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--hud-border);
+      padding: 10px 18px;
+    }
+
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-level:hover {
+      transform: translateY(-1px);
+    }
+
+    .level-select {
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .level-buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn-level {
+      width: 38px;
+      height: 34px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-level.active {
+      background: rgba(212, 175, 55, 0.22);
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .instructions-panel {
+      background: rgba(15, 17, 21, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+    }
+
+    .instructions-panel.hidden {
+      display: none;
+    }
+
+    .menu-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 14px;
+    }
+
+    .menu-overlay {
+      overflow-y: auto;
+    }
+
+    .menu-card {
+      margin: auto;
+    }
+
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .top {
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .stat-pill {
+      font-size: .8rem;
+      color: var(--text-muted);
+      border: 1px solid var(--hud-border);
+      border-radius: 8px;
+      padding: 2px 10px;
+    }
+
+    .stat-value {
+      font: 700 .95rem Consolas, monospace;
+      color: var(--text-primary);
+    }
+
+    .guide {
+      width: min(760px, 100%);
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .guide-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .guide-title,
+    .guide-count {
+      font-size: .8rem;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .guide-goal {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .track {
+      height: 8px;
+      margin: 4px 0;
+      border-radius: 4px;
+      background: #2a2f3a;
+      overflow: hidden;
+    }
+
+    #guide-bar {
+      height: 100%;
+      width: 0;
+      background: #81c784;
+    }
+
+    .check {
+      display: inline-block;
+      margin: 0 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: .78rem;
+    }
+
+    .check.ok {
+      background: #1f4a2a;
+      color: #b7f0bd;
+    }
+
+    .check.no {
+      background: #5a2323;
+      color: #ffc9c9;
+    }
+
+    #guide-tip {
+      font-size: .9rem;
+      color: #ffe9a8;
+      min-height: 1.3em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px;
+    }
+
+    .controls button {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: 1px solid var(--accent-gold);
+      background: #232733;
+      color: var(--text-primary);
+      font: 700 .95rem inherit;
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .controls button.waiting {
+      opacity: .5;
+    }
+
+    .controls button.urgent {
+      background: var(--accent-crimson);
+      border-color: #fff;
+    }
+
+    .level-card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 17, 21, .6);
+      z-index: 20;
+    }
+
+    .level-card>div {
+      width: min(420px, 92%);
+      max-height: 100%;
+      overflow: auto;
+      padding: 22px;
+      text-align: center;
+      background: #161920;
+      border: 1px solid var(--accent-gold);
+      border-radius: 12px;
+    }
+
+    .level-card p {
+      margin: 10px 0;
+      line-height: 1.45;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .how {
+      text-align: left;
+      margin: 0 0 18px 22px;
+      line-height: 1.7;
+      font-size: .92rem;
+    }
+
+    .easy {
+      display: block;
+      margin-bottom: 14px;
+      font-size: .85rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      .guide-goal {
+        font-size: .9rem;
+      }
+
+      .check,
+      #guide-tip {
+        font-size: .72rem;
+      }
+
+      .controls button {
+        padding: 0 10px;
+        font-size: .8rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Main Menu Overlay -->
+    <section id="main-menu" class="menu-overlay">
+      <div class="menu-card">
+        <div class="menu-badge">G1336 ATELIER</div>
+        <h1 class="menu-title">CALLIGRAPHY TACHOMETER</h1>
+        <p class="menu-subtitle">You are a pen nib running an old ink machine.</p>
+
+        <ol class="how">
+          <li><b>Move</b> with the arrow keys, WASD, or by holding the mouse.</li>
+          <li><b>Set the speed</b> with the Slower and Faster buttons.</li>
+          <li><b>Don't let pressure hit 100.</b> Press Release pressure.</li>
+          <li><b>Fill the bar</b> at the top to win each level.</li>
+        </ol>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn-primary">START GAME</button>
+        </div>
+
+        <div class="level-select">
+          <span class="section-label">SELECT LEVEL</span>
+          <div class="level-buttons">
+            <button class="btn-level active" data-level="1">1</button>
+            <button class="btn-level" data-level="2">2</button>
+            <button class="btn-level" data-level="3">3</button>
+            <button class="btn-level" data-level="4">4</button>
+            <button class="btn-level" data-level="5">5</button>
+          </div>
+        </div>
+
+        <label class="easy"><input type="checkbox" id="easy-mode" checked> Easy mode (slower pressure, shorter
+          levels)</label>
+      </div>
+    </section>
+
+    <header class="top">
+      <div class="hud-stats">
+        <div class="stat-pill">Speed <span id="hud-shaft" class="stat-value">1.00</span></div>
+        <div class="stat-pill">Smoothness <span id="hud-smooth" class="stat-value">100%</span></div>
+        <div class="stat-pill">Pressure <span id="hud-psi" class="stat-value">18 / 100</span></div>
+        <div class="stat-pill">Ink <span id="hud-ink" class="stat-value">100%</span></div>
+        <div class="stat-pill">Score <span id="hud-score" class="stat-value">00000</span></div>
+      </div>
+      <div class="guide">
+        <div class="guide-row">
+          <span id="guide-title" class="guide-title">Level 1 of 5</span>
+          <span id="guide-goal" class="guide-goal"></span>
+          <span id="guide-count" class="guide-count"></span>
+        </div>
+        <div class="track">
+          <div id="guide-bar"></div>
+        </div>
+        <div id="guide-checks"></div>
+        <div id="guide-tip" aria-live="polite"></div>
+      </div>
+    </header>
+
+    <div class="stage">
+      <canvas id="game-canvas" aria-label="Calligraphy Tachometer game area"></canvas>
+      <div id="level-card" class="level-card hidden">
+        <div>
+          <h2 id="card-title"></h2>
+          <p id="card-text"></p>
+          <p id="card-goals"></p>
+          <button id="btn-go" class="btn-primary">GO! (Enter)</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="controls">
+      <button id="btn-slower">− Slower (Q)</button>
+      <button id="btn-faster">+ Faster (R)</button>
+      <button id="btn-vent">Release pressure (V)</button>
+      <button id="btn-pause">Pause (P)</button>
+      <button id="btn-menu">Menu</button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // js/engine/state.js
+      var GameState = class {
+        constructor() {
+          this.mode = "PLAYING";
+          this.viewport = {
+            width: window.innerWidth,
+            height: window.innerHeight,
+            dpr: window.devicePixelRatio || 1
+          };
+          this.physics = {
+            deltaTime: 0,
+            elapsedTime: 0,
+            fps: 60
+          };
+          this.stats = {
+            level: 1,
+            rpm: 0,
+            ink: 100,
+            shaftThrottle: 1,
+            activeSeals: 0,
+            distanceTraveled: 0
+          };
+        }
+        togglePause() {
+          this.mode = this.mode === "PLAYING" ? "PAUSED" : "PLAYING";
+        }
+        isPaused() {
+          return this.mode === "PAUSED";
+        }
+        setViewport(width, height, dpr) {
+          this.viewport.width = width;
+          this.viewport.height = height;
+          this.viewport.dpr = dpr;
+        }
+        updateTiming(dt) {
+          this.physics.deltaTime = dt;
+          this.physics.elapsedTime += dt;
+          if (dt > 0) {
+            const instantFps = 1 / dt;
+            this.physics.fps += (instantFps - this.physics.fps) * 0.1;
+          }
+        }
+      };
+
+      // js/engine/input.js
+      var InputHandler = class {
+        constructor(canvas2) {
+          this.scale = 1;
+          this.keys = /* @__PURE__ */ new Set();
+          this.justPressedKeys = /* @__PURE__ */ new Set();
+          this.pointer = {
+            x: 0,
+            y: 0,
+            active: false,
+            isDown: false,
+            justPressed: false,
+            wheelDelta: 0
+          };
+          window.addEventListener("keydown", (e) => {
+            if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+            if (!this.keys.has(e.code)) {
+              this.justPressedKeys.add(e.code);
+            }
+            this.keys.add(e.code);
+          });
+          window.addEventListener("keyup", (e) => {
+            this.keys.delete(e.code);
+          });
+          window.addEventListener("blur", () => {
+            this.keys.clear();
+            this.justPressedKeys.clear();
+            this.pointer.isDown = false;
+          });
+          const updatePointerPos = (e) => {
+            const rect = canvas2.getBoundingClientRect();
+            this.pointer.x = (e.clientX - rect.left) / this.scale;
+            this.pointer.y = (e.clientY - rect.top) / this.scale;
+            this.pointer.active = true;
+          };
+          canvas2.addEventListener("pointermove", updatePointerPos);
+          canvas2.addEventListener("pointerdown", (e) => {
+            if (e.button === 0) {
+              updatePointerPos(e);
+              this.pointer.isDown = true;
+              this.pointer.justPressed = true;
+            }
+          });
+          window.addEventListener("pointerup", (e) => {
+            if (e.button === 0) {
+              this.pointer.isDown = false;
+            }
+          });
+          canvas2.addEventListener("pointerleave", () => {
+            this.pointer.active = false;
+          });
+          canvas2.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            this.pointer.wheelDelta += Math.sign(e.deltaY);
+          }, { passive: false });
+        }
+        getMovementVector() {
+          let dx = 0;
+          let dy = 0;
+          if (this.keys.has("KeyW") || this.keys.has("ArrowUp")) dy -= 1;
+          if (this.keys.has("KeyS") || this.keys.has("ArrowDown")) dy += 1;
+          if (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) dx -= 1;
+          if (this.keys.has("KeyD") || this.keys.has("ArrowRight")) dx += 1;
+          const length = Math.hypot(dx, dy);
+          if (length > 0) {
+            dx /= length;
+            dy /= length;
+          }
+          return { x: dx, y: dy };
+        }
+        isSurgePressed() {
+          return this.keys.has("Space");
+        }
+        isPauseJustPressed() {
+          return this.justPressedKeys.has("KeyP") || this.justPressedKeys.has("Escape");
+        }
+        isInteractJustPressed() {
+          return this.justPressedKeys.has("KeyE") || this.justPressedKeys.has("Enter");
+        }
+        getThrottleDelta(dt) {
+          let delta = 0;
+          if (this.keys.has("BracketRight") || this.keys.has("KeyR")) delta += 0.85 * dt;
+          if (this.keys.has("BracketLeft") || this.keys.has("KeyQ")) delta -= 0.85 * dt;
+          if (this.pointer.wheelDelta !== 0) {
+            delta -= this.pointer.wheelDelta * 0.12;
+          }
+          return delta;
+        }
+        endFrame() {
+          this.justPressedKeys.clear();
+          this.pointer.justPressed = false;
+          this.pointer.wheelDelta = 0;
+        }
+      };
+
+      // js/engine/collision.js
+      function resolveCircleCollision(entity, obstacleX, obstacleY, obstacleRadius) {
+        const dx = entity.x - obstacleX;
+        const dy = entity.y - obstacleY;
+        const dist = Math.hypot(dx, dy);
+        const minDist = entity.radius + obstacleRadius;
+        if (dist < minDist && dist > 1e-4) {
+          const overlap = minDist - dist;
+          entity.x += dx / dist * overlap;
+          entity.y += dy / dist * overlap;
+          return true;
+        }
+        return false;
+      }
+      function resolveRectCollision(entity, rect) {
+        const closestX = Math.max(rect.x, Math.min(entity.x, rect.x + rect.w));
+        const closestY = Math.max(rect.y, Math.min(entity.y, rect.y + rect.h));
+        const dx = entity.x - closestX;
+        const dy = entity.y - closestY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < entity.radius && dist > 1e-4) {
+          const overlap = entity.radius - dist;
+          entity.x += dx / dist * overlap;
+          entity.y += dy / dist * overlap;
+          return true;
+        }
+        return false;
+      }
+      function clampToParchmentBounds(entity, bounds, marginX = 20, marginY = 16) {
+        entity.x = Math.max(marginX + entity.radius, Math.min(bounds.width - marginX - entity.radius, entity.x));
+        entity.y = Math.max(marginY + entity.radius, Math.min(bounds.height - marginY - entity.radius, entity.y));
+      }
+
+      // js/engine/shaftSimulation.js
+      var ShaftSimulation = class {
+        constructor(units = []) {
+          this.masterSpeed = 0;
+          this.targetMasterSpeed = 0;
+          this.accelerationRate = 4.5;
+          this.decelerationRate = 2.2;
+          this.couplingStrength = 6;
+          this.syncPercent = 100;
+          this.anyRedlining = false;
+          this.units = units.map((u, idx) => ({
+            id: idx,
+            ratio: u.ratio ?? 1,
+            redline: u.redline ?? 7,
+            angle: 0,
+            angularVelocity: 0,
+            loadRatio: 0,
+            isRedlining: false,
+            syncError: 0
+          }));
+        }
+        setUnits(units) {
+          this.units = units.map((u, idx) => ({
+            id: idx,
+            ratio: u.ratio ?? 1,
+            redline: u.redline ?? 7,
+            angle: this.units[idx]?.angle ?? 0,
+            angularVelocity: this.units[idx]?.angularVelocity ?? 0,
+            loadRatio: 0,
+            isRedlining: false,
+            syncError: 0
+          }));
+        }
+        update(dt, targetSpeed) {
+          this.targetMasterSpeed = targetSpeed;
+          const rate = targetSpeed > this.masterSpeed ? this.accelerationRate : this.decelerationRate;
+          this.masterSpeed += (targetSpeed - this.masterSpeed) * Math.min(1, dt * rate);
+          let totalError = 0;
+          let redlining = false;
+          for (const unit of this.units) {
+            const desiredVel = this.masterSpeed * unit.ratio;
+            unit.angularVelocity += (desiredVel - unit.angularVelocity) * Math.min(1, dt * this.couplingStrength);
+            unit.angle += unit.angularVelocity * dt;
+            unit.loadRatio = Math.abs(unit.angularVelocity) / unit.redline;
+            unit.isRedlining = unit.loadRatio >= 1;
+            if (unit.isRedlining) redlining = true;
+            const error = Math.abs(desiredVel - unit.angularVelocity);
+            unit.syncError = error;
+            totalError += error;
+          }
+          this.anyRedlining = redlining;
+          const avgError = this.units.length > 0 ? totalError / this.units.length : 0;
+          this.syncPercent = Math.max(0, Math.min(100, Math.round(100 - avgError * 18)));
+        }
+      };
+
+      // js/world/environment.js
+      var AdventureEnvironment = class {
+        constructor(width, height) {
+          this.width = width;
+          this.height = height;
+          this.level = 1;
+          this.wheelAngle = 0;
+          this.hazardTime = 0;
+          this.equipmentBoost = 0;
+          this.nearbyEquipment = null;
+          this.activationRipples = [];
+          this.bgCache = null;
+          this.motes = this.#createMotes(32);
+          this.seals = this.#createSeals();
+          this.flywheels = this.#createFlywheels();
+          this.inkSpills = this.#createInkSpills();
+          this.shaftSim = new ShaftSimulation(this.flywheels);
+        }
+        setLevel(level) {
+          if (this.level === level) return;
+          this.level = level;
+          this.seals = this.#createSeals();
+          this.flywheels = this.#createFlywheels();
+          this.inkSpills = this.#createInkSpills();
+          this.shaftSim.setUnits(this.flywheels);
+        }
+        resize(width, height) {
+          this.width = width;
+          this.height = height;
+          this.bgCache = null;
+          this.seals = this.#createSeals();
+          this.flywheels = this.#createFlywheels();
+          this.inkSpills = this.#createInkSpills();
+          this.shaftSim.setUnits(this.flywheels);
+        }
+        #createMotes(count) {
+          const motes = [];
+          for (let i = 0; i < count; i++) {
+            motes.push({
+              x: Math.random() * this.width,
+              y: Math.random() * this.height,
+              r: 1 + Math.random() * 2,
+              vx: (Math.random() - 0.5) * 10,
+              vy: -5 - Math.random() * 10,
+              alpha: 0.15 + Math.random() * 0.28
+            });
+          }
+          return motes;
+        }
+        #createSeals() {
+          const cx = this.width / 2;
+          const cy = this.height / 2;
+          return [
+            { x: cx - 220, y: cy - 110, radius: 22, label: "I", active: false },
+            { x: cx + 220, y: cy - 110, radius: 22, label: "II", active: false },
+            { x: cx, y: cy + 145, radius: 26, label: "G1336", active: false }
+          ];
+        }
+        #createFlywheels() {
+          const cx = this.width / 2;
+          const cy = this.height / 2;
+          if (this.level >= 3) {
+            return [
+              { x: cx - 310, y: cy - 160, radius: 44, spokes: 6, ratio: 1.1, redline: 5.8 },
+              { x: cx - 155, y: cy - 195, radius: 30, spokes: 5, ratio: -1.65, redline: 7.4 },
+              { x: cx + 285, y: cy - 150, radius: 50, spokes: 8, ratio: 0.95, redline: 5.2 },
+              { x: cx + 170, y: cy + 165, radius: 36, spokes: 6, ratio: -1.35, redline: 6.4 },
+              { x: cx - 225, y: cy + 145, radius: 34, spokes: 5, ratio: 1.3, redline: 6.2 },
+              { x: cx + 305, y: cy + 45, radius: 28, spokes: 4, ratio: -1.8, redline: 7 },
+              { x: cx - 40, y: cy - 140, radius: 26, spokes: 4, ratio: 1.4, redline: 6.8, independent: true },
+              { x: cx + 45, y: cy + 130, radius: 26, spokes: 4, ratio: -1.4, redline: 6.8, independent: true }
+            ];
+          }
+          if (this.level >= 2) {
+            return [
+              { x: cx - 300, y: cy - 155, radius: 44, spokes: 6, ratio: 1.05, redline: 6 },
+              { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.6, redline: 7.8 },
+              { x: cx + 275, y: cy - 145, radius: 50, spokes: 8, ratio: 0.9, redline: 5.4 },
+              { x: cx + 165, y: cy + 165, radius: 36, spokes: 6, ratio: -1.3, redline: 6.8 },
+              { x: cx - 220, y: cy + 145, radius: 34, spokes: 5, ratio: 1.25, redline: 6.5 },
+              { x: cx + 295, y: cy + 45, radius: 28, spokes: 4, ratio: -1.75, redline: 7.5 }
+            ];
+          }
+          return [
+            { x: cx - 290, y: cy - 150, radius: 46, spokes: 6, ratio: 1, redline: 6.5 },
+            { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.5, redline: 8.5 },
+            { x: cx + 270, y: cy - 140, radius: 52, spokes: 8, ratio: 0.85, redline: 5.8 },
+            { x: cx + 155, y: cy + 165, radius: 36, spokes: 6, ratio: -1.2, redline: 7.2 }
+          ];
+        }
+        #createInkSpills() {
+          const cx = this.width / 2;
+          const cy = this.height / 2;
+          if (this.level >= 4) {
+            return [
+              { baseX: cx - 110, baseY: cy + 55, x: cx - 110, y: cy + 55, radius: 36, ampX: 140, ampY: 60, speed: 1.85, phase: 0, erratic: true },
+              { baseX: cx + 130, baseY: cy - 45, x: cx + 130, y: cy - 45, radius: 34, ampX: 70, ampY: 120, speed: 2.1, phase: 1.2, erratic: true },
+              { baseX: cx, baseY: cy - 85, x: cx, y: cy - 85, radius: 30, ampX: 155, ampY: 45, speed: 1.65, phase: 2.5, erratic: true },
+              { baseX: cx - 35, baseY: cy + 125, x: cx - 35, y: cy + 125, radius: 32, ampX: 135, ampY: 35, speed: 1.95, phase: 0.9, erratic: true }
+            ];
+          }
+          if (this.level >= 2) {
+            return [
+              { baseX: cx - 120, baseY: cy + 65, x: cx - 120, y: cy + 65, radius: 36, ampX: 115, ampY: 25, speed: 1.45, phase: 0 },
+              { baseX: cx + 135, baseY: cy - 45, x: cx + 135, y: cy - 45, radius: 32, ampX: 35, ampY: 105, speed: 1.7, phase: 1.4 },
+              { baseX: cx, baseY: cy - 95, x: cx, y: cy - 95, radius: 28, ampX: 135, ampY: 15, speed: 1.25, phase: 2.8 },
+              { baseX: cx - 40, baseY: cy + 135, x: cx - 40, y: cy + 135, radius: 30, ampX: 120, ampY: 0, speed: 1.55, phase: 0.7 }
+            ];
+          }
+          return [
+            { baseX: cx - 120, baseY: cy + 65, x: cx - 120, y: cy + 65, radius: 34, ampX: 90, ampY: 20, speed: 1.1, phase: 0 },
+            { baseX: cx + 135, baseY: cy - 45, x: cx + 135, y: cy - 45, radius: 30, ampX: 25, ampY: 85, speed: 1.4, phase: 1.6 },
+            { baseX: cx, baseY: cy - 95, x: cx, y: cy - 95, radius: 26, ampX: 110, ampY: 0, speed: 0.9, phase: 3.1 }
+          ];
+        }
+        getVentRig() {
+          return { x: Math.max(this.width * 0.86, this.width / 2 + 460), y: this.height * 0.7 };
+        }
+        /** Torn-parchment barriers that narrow the pathways from Level 4. */
+        getPathWalls() {
+          if (this.level < 4) return [];
+          const cx = this.width / 2;
+          const cy = this.height / 2;
+          return [-1, 1].flatMap((side) => {
+            const x = cx + side * 385 - 7;
+            return [
+              { x, y: 150, w: 14, h: cy - 195 },
+              { x, y: cy + 45, w: 14, h: this.height - cy - 145 }
+            ];
+          });
+        }
+        /** Secondary pressure monitoring stations from Level 3. */
+        getPressureStations() {
+          if (this.level < 3) return [];
+          const cx = this.width / 2;
+          const cy = this.height / 2;
+          return [
+            { x: cx - 430, y: cy, side: -1, name: "WEST" },
+            { x: cx + 430, y: cy - 40, side: 1, name: "EAST" }
+          ];
+        }
+        getMechanicalObstacles() {
+          const inkX = Math.min(this.width * 0.14, this.width / 2 - 460);
+          const inkY = this.height * 0.78;
+          const { x: rigX, y: rigY } = this.getVentRig();
+          return [
+            { x: inkX - 24, y: inkY - 12, w: 48, h: 24 },
+            { x: rigX - 40, y: rigY - 6, w: 80, h: 12 },
+            ...this.getPathWalls()
+          ];
+        }
+        resolveCollisions(player2) {
+          clampToParchmentBounds(player2, { width: this.width, height: this.height }, 20, 16);
+          for (const fw of this.flywheels) {
+            resolveCircleCollision(player2, fw.x, fw.y, fw.radius);
+          }
+          for (const rect of this.getMechanicalObstacles()) {
+            resolveRectCollision(player2, rect);
+          }
+          player2.inInkSpill = this.inkSpills.some(
+            (spill) => Math.hypot(player2.x - spill.x, player2.y - spill.y) < spill.radius + player2.radius * 0.5
+          );
+        }
+        update(dt, player2, input2, gameState2, pressureGauge2) {
+          this.hazardTime += dt;
+          for (const spill of this.inkSpills) {
+            if (spill.erratic) {
+              spill.x = spill.baseX + (Math.sin(this.hazardTime * spill.speed + spill.phase) * 0.7 + Math.cos(this.hazardTime * spill.speed * 1.7 + spill.phase) * 0.3) * spill.ampX;
+              spill.y = spill.baseY + (Math.cos(this.hazardTime * spill.speed + spill.phase) * 0.7 + Math.sin(this.hazardTime * spill.speed * 1.4 + spill.phase) * 0.3) * spill.ampY;
+            } else {
+              spill.x = spill.baseX + Math.sin(this.hazardTime * spill.speed + spill.phase) * spill.ampX;
+              spill.y = spill.baseY + Math.cos(this.hazardTime * spill.speed + spill.phase) * spill.ampY;
+            }
+          }
+          this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
+          const throttle = gameState2 ? gameState2.stats.shaftThrottle : 1;
+          const level3Wave = this.level >= 3 ? Math.sin(this.hazardTime * 0.9) * 0.65 : 0;
+          const level4SpeedMult = this.level >= 5 ? 1.5 : this.level >= 4 ? 1.35 : 1;
+          const targetSpeed = (0.4 + player2.getSpeed() / player2.baseSpeed * 2.4 + this.equipmentBoost * 4 + level3Wave) * throttle * level4SpeedMult;
+          this.shaftSim.update(dt, targetSpeed);
+          this.wheelAngle = this.shaftSim.units[0]?.angle ?? 0;
+          this.nearbyEquipment = null;
+          for (const fw of this.flywheels) {
+            if (Math.hypot(player2.x - fw.x, player2.y - fw.y) <= fw.radius + player2.radius + 20) {
+              this.nearbyEquipment = { x: fw.x, y: fw.y - fw.radius - 14, label: "Press E to spin the wheel", type: "flywheel" };
+              break;
+            }
+          }
+          if (!this.nearbyEquipment) {
+            const inkX = Math.min(this.width * 0.14, this.width / 2 - 460);
+            const inkY = this.height * 0.78;
+            if (Math.hypot(player2.x - inkX, player2.y - inkY) <= 44) {
+              this.nearbyEquipment = { x: inkX, y: inkY - 36, label: "Press E to refill ink", type: "ink" };
+            }
+          }
+          if (!this.nearbyEquipment) {
+            const { x: rigX, y: rigY } = this.getVentRig();
+            if (Math.hypot(player2.x - rigX, player2.y - rigY) <= 56) {
+              this.nearbyEquipment = { x: rigX, y: rigY + 26, label: "Press E to release pressure", type: "vent" };
+            }
+          }
+          if (!this.nearbyEquipment) {
+            const station = this.getPressureStations().find((s) => Math.hypot(player2.x - s.x, player2.y - s.y) <= 52);
+            if (station) {
+              this.nearbyEquipment = { x: station.x, y: station.y - 40, label: "Press E to release pressure", type: "vent" };
+            }
+          }
+          this.activated = false;
+          const clickedStation = this.nearbyEquipment && input2 && input2.pointer.justPressed && Math.hypot(input2.pointer.x - this.nearbyEquipment.x, input2.pointer.y - this.nearbyEquipment.y) <= 65;
+          if (this.nearbyEquipment && input2 && (input2.isInteractJustPressed() || clickedStation)) {
+            this.activated = true;
+            this.activationRipples.push({
+              x: this.nearbyEquipment.x,
+              y: this.nearbyEquipment.y,
+              r: 8,
+              alpha: 0.9,
+              color: this.nearbyEquipment.type === "vent" ? "#81c784" : "#d4af37"
+            });
+            if (this.nearbyEquipment.type === "flywheel") {
+              this.equipmentBoost = 1.5;
+            } else if (this.nearbyEquipment.type === "ink") {
+              player2.ink = 100;
+            } else if (this.nearbyEquipment.type === "vent" && pressureGauge2) {
+              pressureGauge2.vent(28, "station");
+            }
+          }
+          for (const mote of this.motes) {
+            mote.x += mote.vx * dt;
+            mote.y += mote.vy * dt;
+            if (mote.y < -10) {
+              mote.y = this.height + 10;
+              mote.x = Math.random() * this.width;
+            }
+            if (mote.x < -10) mote.x = this.width + 10;
+            if (mote.x > this.width + 10) mote.x = -10;
+          }
+          for (let i = this.activationRipples.length - 1; i >= 0; i--) {
+            const rp = this.activationRipples[i];
+            rp.r += dt * 75;
+            rp.alpha -= dt * 1.6;
+            if (rp.alpha <= 0) this.activationRipples.splice(i, 1);
+          }
+          for (const seal of this.seals) {
+            const dist = Math.hypot(player2.x - seal.x, player2.y - seal.y);
+            seal.active = dist <= seal.radius + player2.radius + 8;
+          }
+        }
+        render(ctx2) {
+          if (!this.bgCache) {
+            this.bgCache = document.createElement("canvas");
+            this.bgCache.width = this.width;
+            this.bgCache.height = this.height;
+            const bgCtx = this.bgCache.getContext("2d");
+            this.#renderParchment(bgCtx);
+            this.#renderCalligraphyBackground(bgCtx);
+          }
+          ctx2.drawImage(this.bgCache, 0, 0);
+          this.#renderInkSpills(ctx2);
+          this.#renderShaftsAndFlywheels(ctx2);
+          this.#renderAntiqueRigs(ctx2);
+          this.#renderSeals(ctx2);
+          this.#renderMotes(ctx2);
+          this.#renderInteractionPrompt(ctx2);
+        }
+        #renderInkSpills(ctx2) {
+          ctx2.save();
+          for (const spill of this.inkSpills) {
+            const spread = Math.sin(this.hazardTime * 2.5 + spill.phase) * 3;
+            const r = spill.radius + spread;
+            ctx2.beginPath();
+            ctx2.arc(spill.x, spill.y, r + 4, 0, Math.PI * 2);
+            ctx2.fillStyle = "rgba(20, 18, 24, 0.2)";
+            ctx2.fill();
+            ctx2.beginPath();
+            ctx2.arc(spill.x, spill.y, r, 0, Math.PI * 2);
+            ctx2.fillStyle = "rgba(20, 18, 24, 0.56)";
+            ctx2.fill();
+            ctx2.strokeStyle = "rgba(20, 18, 24, 0.8)";
+            ctx2.lineWidth = 1.5;
+            ctx2.stroke();
+            ctx2.fillStyle = "#f3e7c9";
+            ctx2.font = '700 11px "Segoe UI", sans-serif';
+            ctx2.textAlign = "center";
+            ctx2.textBaseline = "middle";
+            ctx2.fillText("INK: AVOID", spill.x, spill.y);
+          }
+          for (const rp of this.activationRipples) {
+            ctx2.beginPath();
+            ctx2.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            ctx2.strokeStyle = rp.color;
+            ctx2.globalAlpha = Math.max(0, rp.alpha);
+            ctx2.lineWidth = 2.5;
+            ctx2.stroke();
+          }
+          ctx2.restore();
+        }
+        #renderInteractionPrompt(ctx2) {
+          if (!this.nearbyEquipment) return;
+          const { x, y, label } = this.nearbyEquipment;
+          ctx2.save();
+          ctx2.font = '600 12px "Segoe UI", sans-serif';
+          const textW = ctx2.measureText(label).width;
+          ctx2.fillStyle = "rgba(15, 17, 21, 0.85)";
+          ctx2.strokeStyle = "#d4af37";
+          ctx2.lineWidth = 1.2;
+          ctx2.beginPath();
+          ctx2.roundRect(x - textW / 2 - 10, y - 12, textW + 20, 24, 6);
+          ctx2.fill();
+          ctx2.stroke();
+          ctx2.fillStyle = "#d4af37";
+          ctx2.textAlign = "center";
+          ctx2.textBaseline = "middle";
+          ctx2.fillText(label, x, y);
+          ctx2.restore();
+        }
+        #renderParchment(ctx2) {
+          const grad = ctx2.createRadialGradient(
+            this.width / 2,
+            this.height / 2,
+            Math.min(this.width, this.height) * 0.15,
+            this.width / 2,
+            this.height / 2,
+            Math.max(this.width, this.height) * 0.75
+          );
+          grad.addColorStop(0, "#f3e7c9");
+          grad.addColorStop(0.65, "#dfd0ab");
+          grad.addColorStop(1, "#b99f72");
+          ctx2.fillStyle = grad;
+          ctx2.fillRect(0, 0, this.width, this.height);
+          const dowelW = 16;
+          const drawDowel = (x) => {
+            const dGrad = ctx2.createLinearGradient(x, 0, x + dowelW, 0);
+            dGrad.addColorStop(0, "#4a321f");
+            dGrad.addColorStop(0.5, "#7a5436");
+            dGrad.addColorStop(1, "#3b2616");
+            ctx2.fillStyle = dGrad;
+            ctx2.fillRect(x, 0, dowelW, this.height);
+            ctx2.fillStyle = "#c89d3c";
+            ctx2.fillRect(x - 2, 18, dowelW + 4, 14);
+            ctx2.fillRect(x - 2, this.height - 32, dowelW + 4, 14);
+          };
+          drawDowel(0);
+          drawDowel(this.width - dowelW);
+        }
+        #renderCalligraphyBackground(ctx2) {
+          ctx2.save();
+          ctx2.strokeStyle = "rgba(92, 67, 40, 0.11)";
+          ctx2.lineWidth = 1;
+          const step = 64;
+          for (let y = 72; y < this.height - 40; y += step) {
+            ctx2.beginPath();
+            ctx2.moveTo(32, y);
+            ctx2.lineTo(this.width - 32, y);
+            ctx2.stroke();
+          }
+          ctx2.strokeStyle = "rgba(58, 39, 24, 0.12)";
+          ctx2.lineWidth = 3;
+          ctx2.beginPath();
+          ctx2.moveTo(this.width * 0.16, this.height * 0.72);
+          ctx2.bezierCurveTo(
+            this.width * 0.32,
+            this.height * 0.28,
+            this.width * 0.68,
+            this.height * 0.82,
+            this.width * 0.84,
+            this.height * 0.32
+          );
+          ctx2.stroke();
+          ctx2.lineWidth = 1.5;
+          ctx2.beginPath();
+          ctx2.moveTo(this.width * 0.22, this.height * 0.24);
+          ctx2.quadraticCurveTo(
+            this.width * 0.5,
+            this.height * 0.12,
+            this.width * 0.78,
+            this.height * 0.26
+          );
+          ctx2.stroke();
+          ctx2.fillStyle = "rgba(65, 44, 24, 0.08)";
+          ctx2.font = "italic 700 44px Georgia, serif";
+          ctx2.textAlign = "center";
+          ctx2.fillText("G1336 Atelier", this.width / 2, this.height / 2 + 10);
+          ctx2.restore();
+        }
+        #renderShaftsAndFlywheels(ctx2) {
+          ctx2.save();
+          const pairs = this.level >= 2 ? [
+            [0, 1],
+            [1, 2],
+            [2, 5],
+            [5, 3],
+            [3, 4],
+            [4, 0]
+          ] : [
+            [0, 1],
+            [1, 2],
+            [2, 3],
+            [0, 3]
+          ];
+          for (const [aIdx, bIdx] of pairs) {
+            const a = this.flywheels[aIdx];
+            const b = this.flywheels[bIdx];
+            ctx2.beginPath();
+            ctx2.moveTo(a.x, a.y);
+            ctx2.lineTo(b.x, b.y);
+            ctx2.strokeStyle = "rgba(62, 49, 36, 0.55)";
+            ctx2.lineWidth = 5;
+            ctx2.stroke();
+            ctx2.beginPath();
+            ctx2.moveTo(a.x, a.y);
+            ctx2.lineTo(b.x, b.y);
+            ctx2.strokeStyle = "rgba(205, 166, 78, 0.65)";
+            ctx2.lineWidth = 2;
+            ctx2.stroke();
+          }
+          for (let idx = 0; idx < this.flywheels.length; idx++) {
+            const fw = this.flywheels[idx];
+            const unit = this.shaftSim.units[idx];
+            const angle = fw.independent ? this.hazardTime * fw.ratio * 2.2 : unit?.angle ?? this.wheelAngle * fw.ratio;
+            const loadRatio = unit?.loadRatio ?? 0;
+            const rimColor = loadRatio >= 1 ? "#c94a4a" : loadRatio >= 0.8 ? "#e08b36" : "#5a4228";
+            ctx2.save();
+            ctx2.translate(fw.x, fw.y);
+            ctx2.rotate(angle);
+            ctx2.beginPath();
+            ctx2.arc(0, 0, fw.radius, 0, Math.PI * 2);
+            ctx2.strokeStyle = rimColor;
+            ctx2.lineWidth = 6;
+            ctx2.stroke();
+            ctx2.beginPath();
+            ctx2.arc(0, 0, fw.radius - 2, 0, Math.PI * 2);
+            ctx2.strokeStyle = "#c89d3c";
+            ctx2.lineWidth = 2;
+            ctx2.stroke();
+            for (let i = 0; i < fw.spokes; i++) {
+              const a = i / fw.spokes * Math.PI * 2;
+              ctx2.beginPath();
+              ctx2.moveTo(0, 0);
+              ctx2.lineTo(Math.cos(a) * (fw.radius - 4), Math.sin(a) * (fw.radius - 4));
+              ctx2.strokeStyle = "#6f5132";
+              ctx2.lineWidth = 3;
+              ctx2.stroke();
+            }
+            ctx2.beginPath();
+            ctx2.arc(0, 0, 8, 0, Math.PI * 2);
+            ctx2.fillStyle = "#c89d3c";
+            ctx2.fill();
+            ctx2.strokeStyle = "#3b2616";
+            ctx2.lineWidth = 2;
+            ctx2.stroke();
+            ctx2.restore();
+          }
+          ctx2.restore();
+        }
+        #renderAntiqueRigs(ctx2) {
+          ctx2.save();
+          const inkX = Math.min(this.width * 0.14, this.width / 2 - 460);
+          const inkY = this.height * 0.78;
+          ctx2.fillStyle = "#3a2b1e";
+          ctx2.fillRect(inkX - 24, inkY - 12, 48, 24);
+          ctx2.strokeStyle = "#c89d3c";
+          ctx2.lineWidth = 1.5;
+          ctx2.strokeRect(inkX - 24, inkY - 12, 48, 24);
+          ctx2.beginPath();
+          ctx2.arc(inkX - 8, inkY - 2, 8, 0, Math.PI * 2);
+          ctx2.fillStyle = "#181a20";
+          ctx2.fill();
+          ctx2.fillStyle = "#3b2616";
+          ctx2.font = "700 10px Georgia, serif";
+          ctx2.textAlign = "center";
+          ctx2.fillText("INK REFILL", inkX, inkY + 26);
+          ctx2.strokeStyle = "#c89d3c";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.moveTo(inkX - 6, inkY - 4);
+          ctx2.quadraticCurveTo(inkX + 18, inkY - 34, inkX + 32, inkY - 42);
+          ctx2.strokeStyle = "#f5eedc";
+          ctx2.lineWidth = 2.5;
+          ctx2.stroke();
+          const { x: rigX, y: rigY } = this.getVentRig();
+          ctx2.fillStyle = "#4a3522";
+          ctx2.fillRect(rigX - 40, rigY - 6, 80, 12);
+          ctx2.strokeStyle = "#c89d3c";
+          ctx2.strokeRect(rigX - 40, rigY - 6, 80, 12);
+          ctx2.fillStyle = "#3b2616";
+          ctx2.font = "700 10px Georgia, serif";
+          ctx2.textAlign = "center";
+          ctx2.fillText("PRESSURE VALVE", rigX, rigY + 20);
+          for (const wall of this.getPathWalls()) {
+            ctx2.fillStyle = "#4a321f";
+            ctx2.fillRect(wall.x, wall.y, wall.w, wall.h);
+            ctx2.strokeStyle = "#c89d3c";
+            ctx2.strokeRect(wall.x, wall.y, wall.w, wall.h);
+          }
+          for (const s of this.getPressureStations()) {
+            const units = this.shaftSim.units.filter((_, i) => Math.sign(this.flywheels[i].x - this.width / 2) === s.side);
+            const load = units.reduce((sum, u) => sum + u.loadRatio, 0) / Math.max(1, units.length);
+            ctx2.beginPath();
+            ctx2.arc(s.x, s.y, 22, 0, Math.PI * 2);
+            ctx2.fillStyle = "rgba(15, 17, 21, 0.85)";
+            ctx2.fill();
+            ctx2.strokeStyle = load >= 0.8 ? "#c94a4a" : "#c89d3c";
+            ctx2.lineWidth = 2;
+            ctx2.stroke();
+            ctx2.fillStyle = "#eef0f4";
+            ctx2.font = "700 10px Consolas, monospace";
+            ctx2.textBaseline = "middle";
+            ctx2.fillText(`${Math.round(load * 100)}%`, s.x, s.y);
+            ctx2.fillStyle = "#3b2616";
+            ctx2.fillText(`${s.name} VALVE`, s.x, s.y + 34);
+          }
+          ctx2.restore();
+        }
+        #renderSeals(ctx2) {
+          ctx2.save();
+          for (const seal of this.seals) {
+            ctx2.beginPath();
+            ctx2.arc(seal.x, seal.y, seal.radius, 0, Math.PI * 2);
+            ctx2.strokeStyle = seal.active ? "#9e2a2b" : "rgba(158, 42, 43, 0.45)";
+            ctx2.lineWidth = seal.active ? 3 : 1.5;
+            ctx2.stroke();
+            ctx2.fillStyle = seal.active ? "rgba(158, 42, 43, 0.28)" : "rgba(158, 42, 43, 0.1)";
+            ctx2.fill();
+            ctx2.fillStyle = seal.active ? "#6d1718" : "rgba(82, 42, 32, 0.7)";
+            ctx2.font = "700 11px Georgia, serif";
+            ctx2.textAlign = "center";
+            ctx2.textBaseline = "middle";
+            ctx2.fillText(seal.label, seal.x, seal.y);
+          }
+          ctx2.restore();
+        }
+        #renderMotes(ctx2) {
+          ctx2.save();
+          for (const mote of this.motes) {
+            ctx2.beginPath();
+            ctx2.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
+            ctx2.fillStyle = `rgba(180, 130, 40, ${mote.alpha})`;
+            ctx2.fill();
+          }
+          ctx2.restore();
+        }
+      };
+
+      // js/entities/player.js
+      var Player = class {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.vx = 0;
+          this.vy = 0;
+          this.radius = 14;
+          this.baseSpeed = 240;
+          this.surgeMultiplier = 1.75;
+          this.ink = 100;
+          this.facingAngle = -Math.PI / 2;
+          this.animTime = 0;
+          this.isMoving = false;
+          this.inInkSpill = false;
+          this.trail = [];
+        }
+        update(dt, input2, bounds, gameState2) {
+          this.animTime += dt;
+          let move = input2.getMovementVector();
+          if (move.x === 0 && move.y === 0 && input2.pointer.isDown) {
+            const dx = input2.pointer.x - this.x;
+            const dy = input2.pointer.y - this.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 6) {
+              move = { x: dx / dist, y: dy / dist };
+            }
+          }
+          const surging = input2.isSurgePressed() && this.ink > 2 && (move.x !== 0 || move.y !== 0);
+          const spillFactor = this.inInkSpill ? 0.4 : 1;
+          const speed = this.baseSpeed * (surging ? this.surgeMultiplier : 1) * spillFactor;
+          const targetVx = move.x * speed;
+          const targetVy = move.y * speed;
+          const smoothing = Math.min(1, dt * 10);
+          this.vx += (targetVx - this.vx) * smoothing;
+          this.vy += (targetVy - this.vy) * smoothing;
+          const prevX = this.x;
+          const prevY = this.y;
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+          this.x = Math.max(this.radius, Math.min(bounds.width - this.radius, this.x));
+          this.y = Math.max(this.radius, Math.min(bounds.height - this.radius, this.y));
+          if (gameState2) {
+            gameState2.stats.distanceTraveled += Math.hypot(this.x - prevX, this.y - prevY);
+          }
+          const currentSpeed = this.getSpeed();
+          this.isMoving = currentSpeed > 15;
+          if (this.isMoving) {
+            const targetAngle = Math.atan2(this.vy, this.vx);
+            let diff = targetAngle - this.facingAngle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            this.facingAngle += diff * Math.min(1, dt * 14);
+          }
+          if (surging) {
+            this.ink = Math.max(0, this.ink - 28 * dt);
+          } else {
+            this.ink = Math.min(100, this.ink + 14 * dt);
+          }
+          if (this.isMoving) {
+            this.trail.push({
+              x: this.x,
+              y: this.y,
+              alpha: 0.75,
+              r: surging ? 5.5 : 3.5
+            });
+          }
+          for (let i = this.trail.length - 1; i >= 0; i--) {
+            this.trail[i].alpha -= dt * 1.4;
+            if (this.trail[i].alpha <= 0) {
+              this.trail.splice(i, 1);
+            }
+          }
+        }
+        getSpeed() {
+          return Math.hypot(this.vx, this.vy);
+        }
+        render(ctx2) {
+          ctx2.save();
+          for (const point of this.trail) {
+            ctx2.beginPath();
+            ctx2.arc(point.x, point.y, point.r, 0, Math.PI * 2);
+            ctx2.fillStyle = `rgba(34, 24, 16, ${point.alpha * 0.45})`;
+            ctx2.fill();
+          }
+          const idleBob = this.isMoving ? Math.sin(this.animTime * 14) * 1.5 : Math.sin(this.animTime * 3) * 2.5;
+          const pulse = 0.85 + Math.sin(this.animTime * 4) * 0.15;
+          ctx2.translate(this.x, this.y + idleBob);
+          ctx2.rotate(this.facingAngle + Math.PI / 2);
+          ctx2.beginPath();
+          ctx2.ellipse(0, 4, 11, 6, 0, 0, Math.PI * 2);
+          ctx2.fillStyle = "rgba(20, 14, 8, 0.22)";
+          ctx2.fill();
+          ctx2.beginPath();
+          ctx2.moveTo(0, -18);
+          ctx2.lineTo(10, 4);
+          ctx2.lineTo(6, 13);
+          ctx2.lineTo(-6, 13);
+          ctx2.lineTo(-10, 4);
+          ctx2.closePath();
+          ctx2.fillStyle = "#d4af37";
+          ctx2.fill();
+          ctx2.lineWidth = 1.8;
+          ctx2.strokeStyle = "#3b2616";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.moveTo(0, -18);
+          ctx2.lineTo(0, -3);
+          ctx2.strokeStyle = "#181a20";
+          ctx2.lineWidth = 1.5;
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.arc(0, 2, 3.8 * pulse, 0, Math.PI * 2);
+          ctx2.fillStyle = this.ink > 25 ? "#9e2a2b" : "#555";
+          ctx2.fill();
+          ctx2.strokeStyle = "#eef0f4";
+          ctx2.lineWidth = 1;
+          ctx2.stroke();
+          ctx2.restore();
+        }
+      };
+
+      // js/ui/tachometer.js
+      var Tachometer = class {
+        constructor() {
+          this.rpmElement = document.getElementById("hud-rpm");
+          this.inkElement = document.getElementById("hud-ink");
+          this.displayRpm = 0;
+          this.maxRpm = 6e3;
+        }
+        update(dt, player2, gameState2) {
+          const throttle = gameState2 ? gameState2.stats.shaftThrottle : 1;
+          const maxSpeed = player2.baseSpeed * player2.surgeMultiplier;
+          const targetRpm = Math.round(player2.getSpeed() / maxSpeed * this.maxRpm * throttle);
+          this.displayRpm += (targetRpm - this.displayRpm) * Math.min(1, dt * 12);
+          this.throttle = throttle;
+          if (this.rpmElement) {
+            this.rpmElement.textContent = String(Math.round(this.displayRpm));
+          }
+          if (this.inkElement) {
+            this.inkElement.textContent = `${Math.round(player2.ink)}%`;
+          }
+        }
+        render(ctx2, width, height) {
+          const radius = 54;
+          const cx = width - radius - 28;
+          const cy = height - radius - 28;
+          const startAngle = Math.PI * 0.75;
+          const endAngle = Math.PI * 2.25;
+          const ratio = Math.min(1, this.displayRpm / this.maxRpm);
+          const jitter = ratio > 0.7 ? Math.sin(performance.now() * 0.025) * 0.025 : 0;
+          const needleAngle = startAngle + ratio * (endAngle - startAngle) + jitter;
+          ctx2.save();
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx2.fillStyle = "rgba(15, 17, 21, 0.78)";
+          ctx2.fill();
+          ctx2.lineWidth = 1.5;
+          ctx2.strokeStyle = "rgba(212, 175, 55, 0.35)";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, radius - 8, startAngle, needleAngle);
+          ctx2.lineWidth = 4;
+          ctx2.strokeStyle = ratio > 0.75 ? "#c94a4a" : "#d4af37";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.moveTo(cx, cy);
+          ctx2.lineTo(
+            cx + Math.cos(needleAngle) * (radius - 14),
+            cy + Math.sin(needleAngle) * (radius - 14)
+          );
+          ctx2.lineWidth = 2;
+          ctx2.strokeStyle = "#eef0f4";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx2.fillStyle = "#d4af37";
+          ctx2.fill();
+          ctx2.fillStyle = "rgba(238, 240, 244, 0.6)";
+          ctx2.font = '600 9px "Segoe UI", sans-serif';
+          ctx2.textAlign = "center";
+          ctx2.fillText(`SPEED ${(this.throttle ?? 1).toFixed(2)}`, cx, cy + 26);
+          ctx2.restore();
+        }
+      };
+
+      // js/ui/pressureGauge.js
+      var PressureGauge = class {
+        constructor() {
+          this.pressure = 18;
+          this.maxPressure = 100;
+          this.warningThreshold = 75;
+          this.criticalThreshold = 90;
+          this.warningState = "NOMINAL";
+          this.pulseTime = 0;
+          this.ease = 1;
+          this.buildup = 0;
+          this.cooldowns = { dial: 0, station: 0 };
+        }
+        vent(amount, source = "dial") {
+          if (this.cooldowns[source] > 0) return false;
+          this.cooldowns[source] = source === "dial" ? 4 : 2;
+          this.pressure = Math.max(15, this.pressure - amount);
+          this.buildup = Math.max(0, this.buildup - amount * 1.5);
+          return true;
+        }
+        update(dt, shaftSim, shaftThrottle, inInkSpill = false, level = 1) {
+          this.pulseTime += dt;
+          for (const key in this.cooldowns) this.cooldowns[key] = Math.max(0, this.cooldowns[key] - dt);
+          const buildRate = [0, 0, 0, 2.8, 3, 3.4][level] ?? 0;
+          this.buildup = Math.min(60, this.buildup + buildRate * this.ease * dt);
+          const gain = [1, 1, 1, 1.1, 1.15, 1.2][level] ?? 1;
+          const avgLoad = shaftSim.units.length > 0 ? shaftSim.units.reduce((sum, u) => sum + u.loadRatio, 0) / shaftSim.units.length : 0;
+          const hazardSpike = inInkSpill ? 14 : 0;
+          const level5Surge = level >= 5 ? 16 : 0;
+          const targetPressure = Math.min(
+            this.maxPressure,
+            15 + this.buildup + avgLoad * gain * 70 * Math.max(0.6, shaftThrottle * 0.85) + (shaftSim.anyRedlining ? 18 : 0) + hazardSpike + level5Surge
+          );
+          const riseRate = level >= 5 ? 4.8 : 3.2;
+          const rate = targetPressure > this.pressure ? riseRate : 1.8;
+          this.pressure += (targetPressure - this.pressure) * Math.min(1, dt * rate);
+          if (this.pressure >= this.criticalThreshold) {
+            this.warningState = "CRITICAL";
+          } else if (this.pressure >= this.warningThreshold) {
+            this.warningState = "WARNING";
+          } else {
+            this.warningState = "NOMINAL";
+          }
+        }
+        render(ctx2, width, height) {
+          const radius = 46;
+          const cx = radius + 28;
+          const cy = height - radius - 28;
+          const startAngle = Math.PI * 0.75;
+          const endAngle = Math.PI * 2.25;
+          const ratio = Math.min(1, this.pressure / this.maxPressure);
+          const flutter = this.pressure >= 65 ? Math.sin(this.pulseTime * 22) * 0.03 : 0;
+          const needleAngle = startAngle + ratio * (endAngle - startAngle) + flutter;
+          ctx2.save();
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx2.fillStyle = "rgba(15, 17, 21, 0.8)";
+          ctx2.fill();
+          const pulse = this.warningState === "CRITICAL" ? 0.5 + 0.5 * Math.sin(this.pulseTime * 10) : 1;
+          ctx2.lineWidth = this.warningState === "CRITICAL" ? 2.5 : 1.5;
+          ctx2.strokeStyle = this.warningState === "CRITICAL" ? `rgba(201, 74, 74, ${0.5 + 0.5 * pulse})` : this.warningState === "WARNING" ? "rgba(224, 139, 54, 0.85)" : "rgba(212, 175, 55, 0.35)";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, radius - 7, startAngle, needleAngle);
+          ctx2.lineWidth = 4;
+          ctx2.strokeStyle = this.warningState === "CRITICAL" ? "#c94a4a" : this.warningState === "WARNING" ? "#e08b36" : "#d4af37";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.moveTo(cx, cy);
+          ctx2.lineTo(
+            cx + Math.cos(needleAngle) * (radius - 12),
+            cy + Math.sin(needleAngle) * (radius - 12)
+          );
+          ctx2.lineWidth = 2;
+          ctx2.strokeStyle = "#eef0f4";
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, 3.5, 0, Math.PI * 2);
+          ctx2.fillStyle = "#d4af37";
+          ctx2.fill();
+          ctx2.fillStyle = "#eef0f4";
+          ctx2.font = '700 10px "Consolas", monospace';
+          ctx2.textAlign = "center";
+          ctx2.fillText(`${Math.round(this.pressure)} PSI`, cx, cy + 20);
+          if (this.warningState !== "NOMINAL") {
+            const msg = this.warningState === "CRITICAL" ? "CRITICAL REDLINE" : "HIGH PRESSURE";
+            ctx2.fillStyle = this.warningState === "CRITICAL" ? "#c94a4a" : "#e08b36";
+            ctx2.font = '700 10px "Segoe UI", sans-serif';
+            ctx2.fillText(msg, cx, cy - radius - 10);
+          }
+          ctx2.restore();
+        }
+      };
+
+      // js/world/tutorialLevel.js
+      var GOALS = {
+        2: { name: "Fast and steady", hold: 5, speed: 1.4, smooth: 90, psi: 85 },
+        3: { name: "Trapped pressure", hold: 15, speed: 1.3, smooth: 85, psi: 88 },
+        4: { name: "Narrow paths", hold: 20, speed: 1.4, smooth: 85, psi: 90 },
+        5: { name: "The big finale", hold: 22, speed: 1.5, smooth: 85, psi: 90 }
+      };
+      var STEPS = [
+        {
+          goal: "Walk onto a red circle",
+          tip: "Follow the arrow. Use the arrow keys or WASD, or hold the mouse where you want to go.",
+          check: (ctx2) => ctx2.environment.seals.some((s) => s.active)
+        },
+        {
+          goal: "Make the machine faster",
+          tip: 'Press the "Faster" button (or R) until Speed reaches 1.25 or more.',
+          check: (ctx2) => ctx2.gameState.stats.shaftThrottle >= 1.25
+        },
+        {
+          goal: "Spin a wheel",
+          tip: "Follow the arrow to a wheel, then press E (or tap the gold label).",
+          check: (ctx2) => ctx2.environment.equipmentBoost > 0.2
+        },
+        {
+          goal: "Keep pressure low for 2 seconds",
+          tip: 'Pressure must stay under 75. Press "Release pressure" or "Slower" if it is higher.',
+          check: (ctx2) => ctx2.pressureGauge.pressure < 75,
+          seconds: 2
+        }
+      ];
+      var TutorialLevel = class {
+        constructor(easy = true) {
+          this.level = 1;
+          this.stepIndex = 0;
+          this.stepTimer = 0;
+          this.transitionTimer = 0;
+          this.holdScale = easy ? 0.6 : 1;
+          this.completed = false;
+          for (const n of [2, 3, 4, 5]) {
+            this[`level${n}HoldTimer`] = 0;
+            this[`level${n}Completed`] = false;
+          }
+        }
+        holdNeeded(level = this.level) {
+          return Math.round(GOALS[level].hold * this.holdScale);
+        }
+        isDone(level = this.level) {
+          return level === 1 ? this.completed : this[`level${level}Completed`];
+        }
+        /** Live pass/fail list for the current level. */
+        checks({ gameState: gameState2, environment: environment2, pressureGauge: pressureGauge2, player: player2 }) {
+          const g = GOALS[this.level];
+          if (!g) return [];
+          return [
+            { id: "speed", label: `Speed ${g.speed.toFixed(2)} or more`, ok: gameState2.stats.shaftThrottle >= g.speed - 1e-3 },
+            { id: "smooth", label: `Smoothness ${g.smooth}% or more`, ok: environment2.shaftSim.syncPercent >= g.smooth },
+            { id: "psi", label: `Pressure under ${g.psi}`, ok: pressureGauge2.pressure < g.psi },
+            { id: "ink", label: "Out of the ink", ok: !player2.inInkSpill }
+          ];
+        }
+        /** Fraction of the current goal completed, 0 to 1. */
+        progress() {
+          if (this.isDone()) return 1;
+          if (this.level === 1) return this.stepIndex / STEPS.length;
+          return this[`level${this.level}HoldTimer`] / this.holdNeeded();
+        }
+        update(dt, context) {
+          if (this.isDone()) {
+            if (this.level === 5) return;
+            this.transitionTimer += dt;
+            if (this.transitionTimer >= 2) {
+              this.level += 1;
+              this.transitionTimer = 0;
+              context.gameState.stats.level = this.level;
+              context.environment.setLevel(this.level);
+            }
+            return;
+          }
+          if (this.level === 1) {
+            const step = STEPS[this.stepIndex];
+            this.stepTimer = step.check(context) ? this.stepTimer + dt : 0;
+            if (this.stepTimer > 0 && this.stepTimer >= (step.seconds ?? 0)) {
+              this.stepTimer = 0;
+              this.stepIndex += 1;
+              this.completed = this.stepIndex >= STEPS.length;
+            }
+            return;
+          }
+          const key = `level${this.level}HoldTimer`;
+          const ok = this.checks(context).every((c) => c.ok);
+          this[key] = ok ? this[key] + dt : Math.max(0, this[key] - dt * 0.5);
+          if (this[key] >= this.holdNeeded()) this[`level${this.level}Completed`] = true;
+        }
+      };
+
+      // js/engine/scoring.js
+      var ScoringSystem = class {
+        constructor() {
+          this.score = 0;
+          this.multiplier = 1;
+          this.scoreElement = document.getElementById("hud-score");
+          this.awardedLevels = /* @__PURE__ */ new Set();
+        }
+        update(dt, { shaftSim, pressureGauge: pressureGauge2, player: player2, tutorialLevel: tutorialLevel2 }) {
+          const safeFlywheels = !shaftSim.anyRedlining;
+          const safePressure = pressureGauge2.pressure < 75;
+          const cleanPath = !player2.inInkSpill;
+          if (safeFlywheels && safePressure && cleanPath) {
+            this.multiplier = Math.min(3, this.multiplier + dt * 0.15);
+            const baseRate = player2.isMoving ? 24 : 10;
+            this.score += baseRate * this.multiplier * dt;
+          } else {
+            this.multiplier = 1;
+          }
+          const levelChecks = [
+            [1, tutorialLevel2.completed],
+            [2, tutorialLevel2.level2Completed],
+            [3, tutorialLevel2.level3Completed],
+            [4, tutorialLevel2.level4Completed],
+            [5, tutorialLevel2.level5Completed]
+          ];
+          for (const [lvl, done] of levelChecks) {
+            if (done && !this.awardedLevels.has(lvl)) {
+              this.awardedLevels.add(lvl);
+              this.score += 500 * lvl;
+            }
+          }
+          if (this.scoreElement) {
+            this.scoreElement.textContent = String(Math.floor(this.score)).padStart(5, "0");
+          }
+        }
+      };
+
+      // js/ui/hud.js
+      var DetailedHUD = class {
+        constructor() {
+          this.shaftEl = document.getElementById("hud-shaft");
+          this.smoothEl = document.getElementById("hud-smooth");
+          this.psiEl = document.getElementById("hud-psi");
+        }
+        update({ gameState: gameState2, shaftSim, pressureGauge: pressureGauge2 }) {
+          if (this.shaftEl) this.shaftEl.textContent = gameState2.stats.shaftThrottle.toFixed(2);
+          if (this.smoothEl) this.smoothEl.textContent = `${shaftSim.syncPercent}%`;
+          if (this.psiEl) {
+            this.psiEl.textContent = `${Math.round(pressureGauge2.pressure)} / 100`;
+            this.psiEl.style.color = { CRITICAL: "#ff7b7b", WARNING: "#ffb366" }[pressureGauge2.warningState] ?? "";
+          }
+        }
+      };
+
+      // js/ui/feedback.js
+      var FeedbackSystem = class {
+        constructor() {
+          this.activeAlert = null;
+          this.stabilizedTimer = 0;
+          this.wasUnstable = false;
+          this.pulseTime = 0;
+        }
+        update(dt, { gameState: gameState2, shaftSim, pressureGauge: pressureGauge2, player: player2 }) {
+          this.pulseTime += dt;
+          this.stabilizedTimer = Math.max(0, this.stabilizedTimer - dt);
+          const approachingRedline = shaftSim.units.some((u) => u.loadRatio >= 0.85 && !u.isRedlining);
+          const excessiveShaft = gameState2.stats.shaftThrottle >= 2;
+          if (pressureGauge2.warningState === "CRITICAL") {
+            this.activeAlert = { text: "DANGER! Release pressure now or slow down", color: "#c94a4a", severity: 3 };
+            this.wasUnstable = true;
+          } else if (shaftSim.anyRedlining) {
+            this.activeAlert = { text: "Wheels spinning too fast! Slow down", color: "#c94a4a", severity: 3 };
+            this.wasUnstable = true;
+          } else if (player2.inInkSpill) {
+            this.activeAlert = { text: "Stuck in ink! Move out", color: "#e08b36", severity: 2 };
+            this.wasUnstable = true;
+          } else if (approachingRedline) {
+            this.activeAlert = { text: "Wheels are nearly too fast", color: "#e08b36", severity: 2 };
+            this.wasUnstable = true;
+          } else if (excessiveShaft) {
+            this.activeAlert = { text: "Very high speed", color: "#e08b36", severity: 1 };
+            this.wasUnstable = true;
+          } else {
+            if (this.wasUnstable && pressureGauge2.pressure < 70 && shaftSim.syncPercent >= 90) {
+              this.stabilizedTimer = 2.2;
+              this.wasUnstable = false;
+            }
+            this.activeAlert = null;
+          }
+        }
+        render(ctx2, width, height) {
+          ctx2.save();
+          if (this.activeAlert && this.activeAlert.severity === 3) {
+            const alpha = 0.14 + 0.1 * Math.sin(this.pulseTime * 9);
+            ctx2.strokeStyle = `rgba(201, 74, 74, ${alpha * 2.5})`;
+            ctx2.lineWidth = 14;
+            ctx2.strokeRect(0, 0, width, height);
+          }
+          const banner = this.activeAlert ? { text: this.activeAlert.text, color: this.activeAlert.color } : this.stabilizedTimer > 0 ? { text: "All calm again. Nice!", color: "#81c784" } : null;
+          if (banner) {
+            ctx2.font = '700 12px "Segoe UI", sans-serif';
+            const w = Math.min(width - 48, ctx2.measureText(banner.text).width + 28);
+            const x = width / 2 - w / 2;
+            const y = height - 40;
+            ctx2.fillStyle = "rgba(15, 17, 21, 0.86)";
+            ctx2.strokeStyle = banner.color;
+            ctx2.lineWidth = 1.5;
+            ctx2.beginPath();
+            ctx2.roundRect(x, y, w, 28, 8);
+            ctx2.fill();
+            ctx2.stroke();
+            ctx2.fillStyle = banner.color;
+            ctx2.textAlign = "center";
+            ctx2.textBaseline = "middle";
+            ctx2.fillText(banner.text, width / 2, y + 14);
+          }
+          ctx2.restore();
+        }
+      };
+
+      // js/ui/endScreen.js
+      var EndScreen = class {
+        render(ctx2, width, height, { mode, gameState: gameState2, scoring: scoring2, shaftSim }) {
+          if (mode !== "WIN" && mode !== "LOSE") return;
+          const isWin = mode === "WIN";
+          ctx2.save();
+          ctx2.fillStyle = "rgba(15, 17, 21, 0.78)";
+          ctx2.fillRect(0, 0, width, height);
+          const boxW = Math.min(460, width - 40);
+          const boxH = 260;
+          const x = width / 2 - boxW / 2;
+          const y = height / 2 - boxH / 2;
+          ctx2.fillStyle = "rgba(22, 25, 32, 0.96)";
+          ctx2.strokeStyle = isWin ? "#d4af37" : "#c94a4a";
+          ctx2.lineWidth = 2;
+          ctx2.beginPath();
+          ctx2.roundRect(x, y, boxW, boxH, 12);
+          ctx2.fill();
+          ctx2.stroke();
+          ctx2.textAlign = "center";
+          ctx2.fillStyle = isWin ? "#d4af37" : "#c94a4a";
+          ctx2.font = '800 20px "Segoe UI", sans-serif';
+          ctx2.fillText(
+            isWin ? "YOU WIN!" : "TOO MUCH PRESSURE",
+            width / 2,
+            y + 38
+          );
+          ctx2.fillStyle = "#eef0f4";
+          ctx2.font = '400 12px "Segoe UI", sans-serif';
+          ctx2.fillText(
+            isWin ? "You finished all 5 levels." : "Tip: press Release pressure before it reaches 100.",
+            width / 2,
+            y + 64
+          );
+          ctx2.fillStyle = "#8b93a7";
+          ctx2.font = '600 12px "Consolas", monospace';
+          ctx2.fillText(`FINAL SCORE: ${String(Math.floor(scoring2.score)).padStart(5, "0")}`, width / 2, y + 106);
+          ctx2.fillText(`LEVEL REACHED: ${gameState2.stats.level} / 5`, width / 2, y + 130);
+          ctx2.fillStyle = isWin ? "#81c784" : "#d4af37";
+          ctx2.font = '700 13px "Segoe UI", sans-serif';
+          ctx2.fillText("Click or press Enter to try again  \xB7  Esc: Menu", width / 2, y + 224);
+          ctx2.restore();
+        }
+      };
+
+      // js/engine/audio.js
+      var StudioAudio = class {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.bgmRunning = false;
+          this.bgmTimer = null;
+          this.lastWarningTime = 0;
+          this.wasInInk = false;
+          this.completedLevels = /* @__PURE__ */ new Set();
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+          if (!this.bgmRunning) {
+            this.startAmbientMusic();
+          }
+        }
+        startAmbientMusic() {
+          if (!this.ctx || this.bgmRunning) return;
+          this.bgmRunning = true;
+          const notes = [220, 261.63, 293.66, 329.63, 392];
+          let step = 0;
+          this.bgmTimer = setInterval(() => {
+            if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = notes[step % notes.length] * (step % 4 === 0 ? 0.5 : 1);
+            gain.gain.setValueAtTime(1e-3, now);
+            gain.gain.exponentialRampToValueAtTime(0.035, now + 0.3);
+            gain.gain.exponentialRampToValueAtTime(1e-4, now + 1.8);
+            osc.connect(gain).connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.85);
+            step++;
+          }, 1400);
+        }
+        #playTone(freq, duration, type = "triangle", volume = 0.08, slideTo = null) {
+          if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(1e-4, now + duration);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+        playThrottleAdjust() {
+          this.#playTone(520, 0.06, "square", 0.04, 640);
+        }
+        playEquipmentActivate() {
+          this.#playTone(440, 0.18, "triangle", 0.09, 660);
+        }
+        playInkSpill() {
+          this.#playTone(160, 0.16, "sine", 0.08, 95);
+        }
+        playRotation(speed) {
+          const nowMs = performance.now();
+          if (speed < 0.6 || nowMs - (this.lastTickTime ?? 0) < 900 / Math.min(6, speed)) return;
+          this.lastTickTime = nowMs;
+          this.#playTone(95, 0.04, "triangle", 0.025, 70);
+        }
+        playPressureWarning() {
+          const nowMs = performance.now();
+          if (nowMs - this.lastWarningTime < 900) return;
+          this.lastWarningTime = nowMs;
+          this.#playTone(310, 0.18, "sawtooth", 0.05, 240);
+        }
+        playLevelComplete() {
+          this.#playTone(440, 0.2, "triangle", 0.09);
+          setTimeout(() => this.#playTone(554.37, 0.22, "triangle", 0.09), 110);
+          setTimeout(() => this.#playTone(659.25, 0.35, "triangle", 0.1), 220);
+        }
+      };
+
+      // js/ui/guide.js
+      var INTROS = {
+        1: ["Learn the basics", "Four small steps. Just follow the gold arrow and the hint at the top."],
+        2: ["Fast and steady", "Make the machine fast, then keep all four ticks green until the bar is full."],
+        3: ["Trapped pressure", 'Pressure now creeps up over time. Press "Release pressure" before it gets too high.'],
+        4: ["Narrow paths", "New walls and faster ink. The speed buttons now need a short rest between presses."],
+        5: ["The big finale", "Pressure rises fast. Release it every time the button is ready."]
+      };
+      var Guide = class {
+        constructor() {
+          const $ = (id) => document.getElementById(id);
+          this.el = {
+            title: $("guide-title"),
+            goal: $("guide-goal"),
+            checks: $("guide-checks"),
+            tip: $("guide-tip"),
+            bar: $("guide-bar"),
+            count: $("guide-count"),
+            card: $("level-card"),
+            cardTitle: $("card-title"),
+            cardText: $("card-text"),
+            cardGoals: $("card-goals"),
+            vent: $("btn-vent")
+          };
+        }
+        showCard(level, tutorial) {
+          const [name, text] = INTROS[level];
+          const g = GOALS[level];
+          this.el.cardTitle.textContent = `Level ${level}: ${name}`;
+          this.el.cardText.textContent = text;
+          this.el.cardGoals.textContent = g ? `Goal: for ${tutorial.holdNeeded(level)} seconds keep speed ${g.speed.toFixed(2)}+, smoothness ${g.smooth}%+, pressure under ${g.psi}, and stay out of the ink.` : "";
+          this.el.card.classList.remove("hidden");
+        }
+        hideCard() {
+          this.el.card.classList.add("hidden");
+        }
+        update(context) {
+          const { tutorialLevel: t, pressureGauge: pressureGauge2 } = context;
+          const done = t.isDone();
+          const checks = t.checks(context);
+          const step = STEPS[t.stepIndex];
+          this.#set(this.el.title, `Level ${t.level} of 5`);
+          let goal;
+          let tip;
+          let count;
+          if (done) {
+            goal = "Level complete! Well done.";
+            tip = t.level < 5 ? "Next level is coming\u2026" : "You finished the game!";
+            count = "\u2713";
+          } else if (t.level === 1) {
+            goal = step.goal;
+            tip = step.tip;
+            count = `Step ${t.stepIndex + 1} of ${STEPS.length}`;
+          } else {
+            goal = "Keep every box green until the bar is full";
+            tip = this.#advice(checks, pressureGauge2);
+            count = `${Math.floor(t[`level${t.level}HoldTimer`])} of ${t.holdNeeded()} seconds`;
+          }
+          this.#set(this.el.goal, goal);
+          this.#set(this.el.tip, tip);
+          this.#set(this.el.count, count);
+          this.el.bar.style.width = `${Math.min(100, t.progress() * 100)}%`;
+          const html = done ? "" : checks.map((c) => `<span class="check ${c.ok ? "ok" : "no"}">${c.ok ? "\u2713" : "\u2717"} ${c.label}</span>`).join("");
+          if (this.lastChecks !== html) this.el.checks.innerHTML = this.lastChecks = html;
+          const wait = pressureGauge2.cooldowns.dial;
+          this.#set(this.el.vent, wait > 0 ? `Release pressure (${Math.ceil(wait)}s)` : "Release pressure (V)");
+          this.el.vent.classList.toggle("waiting", wait > 0);
+          this.el.vent.classList.toggle("urgent", wait <= 0 && pressureGauge2.pressure >= 72);
+        }
+        #advice(checks, gauge) {
+          const bad = Object.fromEntries(checks.map((c) => [c.id, !c.ok]));
+          if (bad.ink) return "You are in the ink! Move out of the dark circle.";
+          if (bad.psi) return gauge.cooldowns.dial > 0 ? 'Pressure too high. Press "Slower" while the release recharges.' : 'Pressure too high! Press "Release pressure".';
+          if (gauge.pressure >= 75) return "Pressure is climbing. Release it soon.";
+          if (bad.speed) return 'Too slow. Press "Faster".';
+          if (bad.smooth) return "Wobbly! Stand still for a moment.";
+          return "Great! Stay like this.";
+        }
+        #set(el, text) {
+          if (el.textContent !== text) el.textContent = text;
+        }
+      };
+
+      // js/main.js
+      var canvas = document.getElementById("game-canvas");
+      var ctx = canvas.getContext("2d");
+      var gameState = new GameState();
+      gameState.mode = "MENU";
+      var input = new InputHandler(canvas);
+      var environment = new AdventureEnvironment(gameState.viewport.width, gameState.viewport.height);
+      var player = new Player(gameState.viewport.width / 2, gameState.viewport.height / 2);
+      var tachometer = new Tachometer();
+      var pressureGauge = new PressureGauge();
+      var tutorialLevel = new TutorialLevel();
+      var scoring = new ScoringSystem();
+      var detailedHud = new DetailedHUD();
+      var feedback = new FeedbackSystem();
+      var endScreen = new EndScreen();
+      var audio = new StudioAudio();
+      var overpressureTimer = 0;
+      var selectedLevel = 1;
+      var shownLevel = 1;
+      var guide = new Guide();
+      var easyBox = document.getElementById("easy-mode");
+      var menuOverlay = document.getElementById("main-menu");
+      var btnPlay = document.getElementById("btn-play");
+      var levelButtons = document.querySelectorAll(".btn-level");
+      levelButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          levelButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedLevel = Number(btn.dataset.level) || 1;
+        });
+      });
+      if (btnPlay && menuOverlay) {
+        btnPlay.addEventListener("click", () => {
+          audio.unlock();
+          menuOverlay.classList.add("hidden");
+          btnPlay.blur();
+          restartGame(selectedLevel);
+        });
+      }
+      function restartGame(startLevel = 1) {
+        const { width, height, dpr } = gameState.viewport;
+        Object.assign(gameState, new GameState());
+        gameState.setViewport(width, height, dpr);
+        gameState.stats.level = startLevel;
+        environment = new AdventureEnvironment(width, height);
+        environment.setLevel(startLevel);
+        player = new Player(width / 2, height / 2);
+        pressureGauge = new PressureGauge();
+        tutorialLevel = new TutorialLevel(easyBox.checked);
+        tutorialLevel.level = startLevel;
+        scoring = new ScoringSystem();
+        feedback = new FeedbackSystem();
+        throttleCooldown = 0;
+        overpressureTimer = 0;
+        audio.completedLevels.clear();
+        pressureGauge.ease = easyBox.checked ? 0.5 : 1;
+        openCard(startLevel);
+      }
+      function openCard(level) {
+        shownLevel = level;
+        gameState.mode = "INTRO";
+        gameState.stats.shaftThrottle = 1;
+        pressureGauge.pressure = 18;
+        pressureGauge.buildup = 0;
+        pressureGauge.warningState = "NOMINAL";
+        overpressureTimer = 0;
+        feedback = new FeedbackSystem();
+        guide.showCard(level, tutorialLevel);
+        refreshPanels();
+      }
+      function closeCard() {
+        if (gameState.mode !== "INTRO") return;
+        guide.hideCard();
+        gameState.mode = "PLAYING";
+      }
+      function refreshPanels() {
+        const context = { gameState, environment, shaftSim: environment.shaftSim, pressureGauge, player, tutorialLevel };
+        guide.update(context);
+        detailedHud.update(context);
+      }
+      function changeSpeed(direction) {
+        if (gameState.mode !== "PLAYING") return;
+        const level4 = gameState.stats.level >= 4;
+        if (level4 && throttleCooldown > 0) return;
+        gameState.stats.shaftThrottle = Math.max(0.25, Math.min(2.5, gameState.stats.shaftThrottle + direction * 0.15));
+        if (level4) throttleCooldown = 0.85;
+        audio.playThrottleAdjust();
+      }
+      function releasePressure() {
+        if (gameState.mode === "PLAYING") pressureGauge.vent(20);
+      }
+      function openMenu() {
+        gameState.mode = "MENU";
+        guide.hideCard();
+        menuOverlay.classList.remove("hidden");
+      }
+      for (const [id, action] of [
+        ["btn-go", closeCard],
+        ["btn-slower", () => changeSpeed(-1)],
+        ["btn-faster", () => changeSpeed(1)],
+        ["btn-vent", releasePressure],
+        ["btn-pause", () => ["PLAYING", "PAUSED"].includes(gameState.mode) && gameState.togglePause()],
+        ["btn-menu", openMenu]
+      ]) {
+        const button = document.getElementById(id);
+        button.addEventListener("click", () => {
+          button.blur();
+          action();
+        });
+      }
+      function resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const cssWidth = canvas.clientWidth || window.innerWidth;
+        const cssHeight = canvas.clientHeight || window.innerHeight;
+        const scale = Math.min(1, cssWidth / 1100, cssHeight / 620);
+        const width = Math.round(cssWidth / scale);
+        const height = Math.round(cssHeight / scale);
+        input.scale = scale;
+        canvas.width = Math.floor(cssWidth * dpr);
+        canvas.height = Math.floor(cssHeight * dpr);
+        ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+        gameState.setViewport(width, height, dpr);
+        environment.resize(width, height);
+      }
+      resizeCanvas();
+      new ResizeObserver(resizeCanvas).observe(canvas);
+      var throttleCooldown = 0;
+      function updatePhysics(dt) {
+        throttleCooldown = Math.max(0, throttleCooldown - dt);
+        let throttleDelta = input.getThrottleDelta(dt);
+        if (throttleDelta !== 0 && gameState.stats.level >= 4) {
+          throttleDelta = Math.sign(throttleDelta) * 0.15;
+        }
+        if (throttleDelta !== 0 && (gameState.stats.level < 4 || throttleCooldown <= 0)) {
+          gameState.stats.shaftThrottle = Math.max(0.25, Math.min(2.5, gameState.stats.shaftThrottle + throttleDelta));
+          audio.playThrottleAdjust();
+          if (gameState.stats.level >= 4) {
+            throttleCooldown = 0.85;
+          }
+        }
+        if (gameState.stats.shaftThrottle > 1.2 && player.ink > 0) {
+          player.ink = Math.max(0, player.ink - (gameState.stats.shaftThrottle - 1.2) * 8 * dt);
+        } else if (player.ink <= 0 && gameState.stats.shaftThrottle > 1) {
+          gameState.stats.shaftThrottle = 1;
+        }
+        if (input.pointer.justPressed) {
+          const { width, height } = gameState.viewport;
+          if (Math.hypot(input.pointer.x - 74, input.pointer.y - (height - 74)) <= 48) {
+            pressureGauge.vent(20);
+            input.pointer.isDown = false;
+          }
+          if (Math.hypot(input.pointer.x - (width - 82), input.pointer.y - (height - 82)) <= 56) {
+            gameState.stats.shaftThrottle = 1;
+            input.pointer.isDown = false;
+          }
+        }
+        player.update(dt, input, gameState.viewport, gameState);
+        environment.resolveCollisions(player);
+        environment.update(dt, player, input, gameState, pressureGauge);
+        tachometer.update(dt, player, gameState);
+        pressureGauge.update(
+          dt,
+          environment.shaftSim,
+          gameState.stats.shaftThrottle,
+          player.inInkSpill,
+          gameState.stats.level
+        );
+        tutorialLevel.update(dt, { gameState, environment, pressureGauge, player });
+        scoring.update(dt, {
+          shaftSim: environment.shaftSim,
+          pressureGauge,
+          player,
+          tutorialLevel
+        });
+        refreshPanels();
+        feedback.update(dt, {
+          gameState,
+          shaftSim: environment.shaftSim,
+          pressureGauge,
+          player
+        });
+        audio.playRotation(Math.abs(environment.shaftSim.masterSpeed));
+        if (environment.activated) audio.playEquipmentActivate();
+        const t = tutorialLevel;
+        [t.completed, t.level2Completed, t.level3Completed, t.level4Completed, t.level5Completed].forEach((done, i) => {
+          if (done && !audio.completedLevels.has(i)) {
+            audio.completedLevels.add(i);
+            audio.playLevelComplete();
+          }
+        });
+        if (pressureGauge.warningState === "CRITICAL") {
+          audio.playPressureWarning();
+        }
+        if (player.inInkSpill && !audio.wasInInk) {
+          audio.playInkSpill();
+        }
+        audio.wasInInk = player.inInkSpill;
+        if (tutorialLevel.level5Completed) {
+          gameState.mode = "WIN";
+        } else if (pressureGauge.pressure >= 99.5) {
+          overpressureTimer += dt;
+          if (overpressureTimer >= 1.5) {
+            gameState.mode = "LOSE";
+          }
+        } else {
+          overpressureTimer = 0;
+        }
+        gameState.stats.rpm = Math.round(tachometer.displayRpm);
+        gameState.stats.ink = Math.round(player.ink);
+        if (gameState.mode === "PLAYING" && tutorialLevel.level !== shownLevel) openCard(tutorialLevel.level);
+        gameState.stats.activeSeals = environment.seals.filter((s) => s.active).length;
+      }
+      function renderArrow() {
+        if (gameState.mode !== "PLAYING" || tutorialLevel.level !== 1 || tutorialLevel.completed) return;
+        const targets = { 0: environment.seals, 2: environment.flywheels }[tutorialLevel.stepIndex];
+        if (!targets) return;
+        const near = [...targets].sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+        const y = near.y - near.radius - 34 + Math.sin(performance.now() / 180) * 6;
+        ctx.save();
+        ctx.beginPath();
+        for (const [dx, dy] of [[-7, -30], [7, -30], [7, -10], [18, -10], [0, 14], [-18, -10], [-7, -10]]) ctx.lineTo(near.x + dx, y + dy);
+        ctx.closePath();
+        ctx.fillStyle = "#ffcc33";
+        ctx.strokeStyle = "#3b2616";
+        ctx.lineWidth = 2.5;
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      function renderScene() {
+        const { width, height } = gameState.viewport;
+        ctx.clearRect(0, 0, width, height);
+        environment.render(ctx);
+        player.render(ctx);
+        renderArrow();
+        tachometer.render(ctx, width, height);
+        pressureGauge.render(ctx, width, height);
+        feedback.render(ctx, width, height);
+        endScreen.render(ctx, width, height, {
+          mode: gameState.mode,
+          gameState,
+          scoring,
+          shaftSim: environment.shaftSim
+        });
+        if (gameState.isPaused()) {
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 17, 21, 0.55)";
+          ctx.fillRect(0, 0, width, height);
+          ctx.fillStyle = "#d4af37";
+          ctx.font = '700 24px "Segoe UI", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("Paused. Press P to continue", width / 2, height / 2);
+          ctx.restore();
+        }
+      }
+      var lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1e3);
+        lastTime = now;
+        if (gameState.mode === "MENU") {
+        } else if (gameState.mode === "INTRO") {
+          if (input.justPressedKeys.has("Enter")) closeCard();
+        } else if (gameState.mode === "WIN" || gameState.mode === "LOSE") {
+          if (input.justPressedKeys.has("Escape")) {
+            openMenu();
+          } else if (input.isInteractJustPressed() || input.pointer.justPressed) {
+            restartGame(gameState.mode === "LOSE" ? gameState.stats.level : selectedLevel);
+          }
+        } else {
+          if (input.isPauseJustPressed()) {
+            gameState.togglePause();
+          }
+          if (input.justPressedKeys.has("KeyV")) releasePressure();
+          if (!gameState.isPaused()) {
+            gameState.updateTiming(dt);
+            updatePhysics(dt);
+          }
+        }
+        renderScene();
+        input.endFrame();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+
 </html>
