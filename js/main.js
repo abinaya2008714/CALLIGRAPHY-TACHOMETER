@@ -8,20 +8,37 @@ import { TutorialLevel } from './world/tutorialLevel.js';
 import { ScoringSystem } from './engine/scoring.js';
 import { DetailedHUD } from './ui/hud.js';
 import { FeedbackSystem } from './ui/feedback.js';
+import { EndScreen } from './ui/endScreen.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 
 const gameState = new GameState();
 const input = new InputHandler(canvas);
-const environment = new AdventureEnvironment(gameState.viewport.width, gameState.viewport.height);
-const player = new Player(gameState.viewport.width / 2, gameState.viewport.height / 2);
+let environment = new AdventureEnvironment(gameState.viewport.width, gameState.viewport.height);
+let player = new Player(gameState.viewport.width / 2, gameState.viewport.height / 2);
 const tachometer = new Tachometer();
-const pressureGauge = new PressureGauge();
-const tutorialLevel = new TutorialLevel();
-const scoring = new ScoringSystem();
+let pressureGauge = new PressureGauge();
+let tutorialLevel = new TutorialLevel();
+let scoring = new ScoringSystem();
 const detailedHud = new DetailedHUD();
-const feedback = new FeedbackSystem();
+let feedback = new FeedbackSystem();
+const endScreen = new EndScreen();
+let overpressureTimer = 0;
+
+function restartGame() {
+  const { width, height, dpr } = gameState.viewport;
+  Object.assign(gameState, new GameState());
+  gameState.setViewport(width, height, dpr);
+  environment = new AdventureEnvironment(width, height);
+  player = new Player(width / 2, height / 2);
+  pressureGauge = new PressureGauge();
+  tutorialLevel = new TutorialLevel();
+  scoring = new ScoringSystem();
+  feedback = new FeedbackSystem();
+  throttleCooldown = 0;
+  overpressureTimer = 0;
+}
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -100,6 +117,17 @@ function updatePhysics(dt) {
     player,
   });
 
+  if (tutorialLevel.level5Completed) {
+    gameState.mode = 'WIN';
+  } else if (pressureGauge.pressure >= 99.5) {
+    overpressureTimer += dt;
+    if (overpressureTimer >= 1.5) {
+      gameState.mode = 'LOSE';
+    }
+  } else {
+    overpressureTimer = 0;
+  }
+
   gameState.stats.rpm = Math.round(tachometer.displayRpm);
   gameState.stats.ink = Math.round(player.ink);
   gameState.stats.activeSeals = environment.seals.filter((s) => s.active).length;
@@ -115,6 +143,12 @@ function renderScene() {
   pressureGauge.render(ctx, width, height);
   tutorialLevel.render(ctx, width);
   feedback.render(ctx, width, height);
+  endScreen.render(ctx, width, height, {
+    mode: gameState.mode,
+    gameState,
+    scoring,
+    shaftSim: environment.shaftSim,
+  });
 
   if (gameState.isPaused()) {
     ctx.save();
@@ -135,13 +169,19 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (input.isPauseJustPressed()) {
-    gameState.togglePause();
-  }
+  if (gameState.mode === 'WIN' || gameState.mode === 'LOSE') {
+    if (input.isInteractJustPressed() || input.pointer.justPressed) {
+      restartGame();
+    }
+  } else {
+    if (input.isPauseJustPressed()) {
+      gameState.togglePause();
+    }
 
-  if (!gameState.isPaused()) {
-    gameState.updateTiming(dt);
-    updatePhysics(dt);
+    if (!gameState.isPaused()) {
+      gameState.updateTiming(dt);
+      updatePhysics(dt);
+    }
   }
 
   renderScene();
