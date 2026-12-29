@@ -15,6 +15,7 @@ export class AdventureEnvironment {
     this.width = width;
     this.height = height;
     this.wheelAngle = 0;
+    this.hazardTime = 0;
     this.equipmentBoost = 0;
     this.nearbyEquipment = null;
     this.motes = this.#createMotes(32);
@@ -73,8 +74,9 @@ export class AdventureEnvironment {
     const cx = this.width / 2;
     const cy = this.height / 2;
     return [
-      { x: cx - 120, y: cy + 65, radius: 34 },
-      { x: cx + 135, y: cy - 45, radius: 28 },
+      { baseX: cx - 120, baseY: cy + 65, x: cx - 120, y: cy + 65, radius: 34, ampX: 90, ampY: 20, speed: 1.1, phase: 0 },
+      { baseX: cx + 135, baseY: cy - 45, x: cx + 135, y: cy - 45, radius: 30, ampX: 25, ampY: 85, speed: 1.4, phase: 1.6 },
+      { baseX: cx, baseY: cy - 95, x: cx, y: cy - 95, radius: 26, ampX: 110, ampY: 0, speed: 0.9, phase: 3.1 },
     ];
   }
 
@@ -106,6 +108,12 @@ export class AdventureEnvironment {
   }
 
   update(dt, player, input, gameState) {
+    this.hazardTime += dt;
+    for (const spill of this.inkSpills) {
+      spill.x = spill.baseX + Math.sin(this.hazardTime * spill.speed + spill.phase) * spill.ampX;
+      spill.y = spill.baseY + Math.cos(this.hazardTime * spill.speed + spill.phase) * spill.ampY;
+    }
+
     this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
     const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
     const targetSpeed = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4) * throttle;

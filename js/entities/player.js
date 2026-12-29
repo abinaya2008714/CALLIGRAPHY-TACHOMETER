@@ -34,7 +34,7 @@ export class Player {
     }
 
     const surging = input.isSurgePressed() && this.ink > 2 && (move.x !== 0 || move.y !== 0);
-    const spillFactor = this.inInkSpill ? 0.55 : 1;
+    const spillFactor = this.inInkSpill ? 0.4 : 1;
     const speed = this.baseSpeed * (surging ? this.surgeMultiplier : 1) * spillFactor;
 
     // Smooth acceleration & damping
