@@ -155,7 +155,7 @@ export class AdventureEnvironment {
     );
   }
 
-  update(dt, player, input, gameState) {
+  update(dt, player, input, gameState, pressureGauge) {
     this.hazardTime += dt;
     for (const spill of this.inkSpills) {
       if (spill.erratic) {
@@ -186,11 +186,11 @@ export class AdventureEnvironment {
     this.shaftSim.update(dt, targetSpeed);
     this.wheelAngle = this.shaftSim.units[0]?.angle ?? 0;
 
-    // Check proximity to mechanical tachometer equipment (flywheels & inkwell rig)
+    // Check proximity to mechanical tachometer equipment (flywheels, inkwell, pressure release)
     this.nearbyEquipment = null;
     for (const fw of this.flywheels) {
       if (Math.hypot(player.x - fw.x, player.y - fw.y) <= fw.radius + player.radius + 20) {
-        this.nearbyEquipment = { x: fw.x, y: fw.y - fw.radius - 14, label: '[E] Spin Flywheel' };
+        this.nearbyEquipment = { x: fw.x, y: fw.y - fw.radius - 14, label: '[E / Click] Spin Flywheel', type: 'flywheel' };
         break;
       }
     }
@@ -198,15 +198,30 @@ export class AdventureEnvironment {
       const inkX = this.width * 0.14;
       const inkY = this.height * 0.78;
       if (Math.hypot(player.x - inkX, player.y - inkY) <= 44) {
-        this.nearbyEquipment = { x: inkX, y: inkY - 36, label: '[E] Refill Ink' };
+        this.nearbyEquipment = { x: inkX, y: inkY - 36, label: '[E / Click] Refill Ink', type: 'ink' };
+      }
+    }
+    if (!this.nearbyEquipment) {
+      const rigX = this.width / 2;
+      const rigY = 74;
+      if (Math.hypot(player.x - rigX, player.y - rigY) <= 56) {
+        this.nearbyEquipment = { x: rigX, y: rigY + 26, label: '[E / Click] Release Pressure', type: 'vent' };
       }
     }
 
-    if (this.nearbyEquipment && input && input.isInteractJustPressed()) {
-      if (this.nearbyEquipment.label.includes('Flywheel')) {
+    const clickedStation =
+      this.nearbyEquipment &&
+      input &&
+      input.pointer.justPressed &&
+      Math.hypot(input.pointer.x - this.nearbyEquipment.x, input.pointer.y - this.nearbyEquipment.y) <= 65;
+
+    if (this.nearbyEquipment && input && (input.isInteractJustPressed() || clickedStation)) {
+      if (this.nearbyEquipment.type === 'flywheel') {
         this.equipmentBoost = 1.5;
-      } else {
+      } else if (this.nearbyEquipment.type === 'ink') {
         player.ink = 100;
+      } else if (this.nearbyEquipment.type === 'vent' && pressureGauge) {
+        pressureGauge.pressure = Math.max(15, pressureGauge.pressure - 28);
       }
     }
 

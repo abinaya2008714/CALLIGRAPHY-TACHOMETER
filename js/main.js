@@ -50,9 +50,21 @@ function updatePhysics(dt) {
     gameState.stats.shaftThrottle = 1.0;
   }
 
+  if (input.pointer.justPressed) {
+    const { width, height } = gameState.viewport;
+    // Click on Pressure Gauge (bottom-left) to vent pressure
+    if (Math.hypot(input.pointer.x - 74, input.pointer.y - (height - 74)) <= 48) {
+      pressureGauge.pressure = Math.max(15, pressureGauge.pressure - 20);
+    }
+    // Click on Tachometer Dial (bottom-right) to reset throttle to 1.0x
+    if (Math.hypot(input.pointer.x - (width - 82), input.pointer.y - (height - 82)) <= 56) {
+      gameState.stats.shaftThrottle = 1.0;
+    }
+  }
+
   player.update(dt, input, gameState.viewport, gameState);
   environment.resolveCollisions(player);
-  environment.update(dt, player, input, gameState);
+  environment.update(dt, player, input, gameState, pressureGauge);
   tachometer.update(dt, player, gameState);
   pressureGauge.update(
     dt,
