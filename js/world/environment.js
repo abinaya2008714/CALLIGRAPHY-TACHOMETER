@@ -19,6 +19,7 @@ export class AdventureEnvironment {
     this.hazardTime = 0;
     this.equipmentBoost = 0;
     this.nearbyEquipment = null;
+    this.activationRipples = [];
     this.motes = this.#createMotes(32);
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
@@ -216,6 +217,13 @@ export class AdventureEnvironment {
       Math.hypot(input.pointer.x - this.nearbyEquipment.x, input.pointer.y - this.nearbyEquipment.y) <= 65;
 
     if (this.nearbyEquipment && input && (input.isInteractJustPressed() || clickedStation)) {
+      this.activationRipples.push({
+        x: this.nearbyEquipment.x,
+        y: this.nearbyEquipment.y,
+        r: 8,
+        alpha: 0.9,
+        color: this.nearbyEquipment.type === 'vent' ? '#81c784' : '#d4af37',
+      });
       if (this.nearbyEquipment.type === 'flywheel') {
         this.equipmentBoost = 1.5;
       } else if (this.nearbyEquipment.type === 'ink') {
@@ -234,6 +242,13 @@ export class AdventureEnvironment {
       }
       if (mote.x < -10) mote.x = this.width + 10;
       if (mote.x > this.width + 10) mote.x = -10;
+    }
+
+    for (let i = this.activationRipples.length - 1; i >= 0; i--) {
+      const rp = this.activationRipples[i];
+      rp.r += dt * 75;
+      rp.alpha -= dt * 1.6;
+      if (rp.alpha <= 0) this.activationRipples.splice(i, 1);
     }
 
     for (const seal of this.seals) {
@@ -256,12 +271,27 @@ export class AdventureEnvironment {
   #renderInkSpills(ctx) {
     ctx.save();
     for (const spill of this.inkSpills) {
+      const spread = Math.sin(this.hazardTime * 2.5 + spill.phase) * 3;
+      const r = spill.radius + spread;
       ctx.beginPath();
-      ctx.arc(spill.x, spill.y, spill.radius, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(20, 18, 24, 0.52)';
+      ctx.arc(spill.x, spill.y, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20, 18, 24, 0.2)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(20, 18, 24, 0.75)';
+
+      ctx.beginPath();
+      ctx.arc(spill.x, spill.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20, 18, 24, 0.56)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20, 18, 24, 0.8)';
       ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    for (const rp of this.activationRipples) {
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.lineWidth = 2.5;
       ctx.stroke();
     }
     ctx.restore();
@@ -503,6 +533,13 @@ export class AdventureEnvironment {
 
   #renderSeals(ctx) {
     ctx.save();
+    for (let i = this.activationRipples.length - 1; i >= 0; i--) {
+      const rp = this.activationRipples[i];
+      rp.r += dt * 75;
+      rp.alpha -= dt * 1.6;
+      if (rp.alpha <= 0) this.activationRipples.splice(i, 1);
+    }
+
     for (const seal of this.seals) {
       ctx.beginPath();
       ctx.arc(seal.x, seal.y, seal.radius, 0, Math.PI * 2);

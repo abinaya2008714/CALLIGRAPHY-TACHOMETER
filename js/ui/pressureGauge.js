@@ -47,7 +47,8 @@ export class PressureGauge {
     const startAngle = Math.PI * 0.75;
     const endAngle = Math.PI * 2.25;
     const ratio = Math.min(1, this.pressure / this.maxPressure);
-    const needleAngle = startAngle + ratio * (endAngle - startAngle);
+    const flutter = this.pressure >= 65 ? Math.sin(this.pulseTime * 22) * 0.03 : 0;
+    const needleAngle = startAngle + ratio * (endAngle - startAngle) + flutter;
 
     ctx.save();
 

@@ -32,7 +32,8 @@ export class Tachometer {
     const startAngle = Math.PI * 0.75;
     const endAngle = Math.PI * 2.25;
     const ratio = Math.min(1, this.displayRpm / this.maxRpm);
-    const needleAngle = startAngle + ratio * (endAngle - startAngle);
+    const jitter = ratio > 0.7 ? Math.sin(performance.now() * 0.025) * 0.025 : 0;
+    const needleAngle = startAngle + ratio * (endAngle - startAngle) + jitter;
 
     ctx.save();
 
