@@ -16,6 +16,7 @@ export class GameState {
       fps: 60,
     };
     this.stats = {
+      level: 1,
       rpm: 0,
       ink: 100,
       shaftThrottle: 1.0,

@@ -14,6 +14,7 @@ export class AdventureEnvironment {
   constructor(width, height) {
     this.width = width;
     this.height = height;
+    this.level = 1;
     this.wheelAngle = 0;
     this.hazardTime = 0;
     this.equipmentBoost = 0;
@@ -23,6 +24,15 @@ export class AdventureEnvironment {
     this.flywheels = this.#createFlywheels();
     this.inkSpills = this.#createInkSpills();
     this.shaftSim = new ShaftSimulation(this.flywheels);
+  }
+
+  setLevel(level) {
+    if (this.level === level) return;
+    this.level = level;
+    this.seals = this.#createSeals();
+    this.flywheels = this.#createFlywheels();
+    this.inkSpills = this.#createInkSpills();
+    this.shaftSim.setUnits(this.flywheels);
   }
 
   resize(width, height) {
@@ -62,6 +72,16 @@ export class AdventureEnvironment {
   #createFlywheels() {
     const cx = this.width / 2;
     const cy = this.height / 2;
+    if (this.level >= 2) {
+      return [
+        { x: cx - 300, y: cy - 155, radius: 44, spokes: 6, ratio: 1.05, redline: 6.0 },
+        { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.6, redline: 7.8 },
+        { x: cx + 275, y: cy - 145, radius: 50, spokes: 8, ratio: 0.9, redline: 5.4 },
+        { x: cx + 165, y: cy + 165, radius: 36, spokes: 6, ratio: -1.3, redline: 6.8 },
+        { x: cx - 220, y: cy + 145, radius: 34, spokes: 5, ratio: 1.25, redline: 6.5 },
+        { x: cx + 295, y: cy + 45, radius: 28, spokes: 4, ratio: -1.75, redline: 7.5 },
+      ];
+    }
     return [
       { x: cx - 290, y: cy - 150, radius: 46, spokes: 6, ratio: 1, redline: 6.5 },
       { x: cx - 150, y: cy - 190, radius: 30, spokes: 5, ratio: -1.5, redline: 8.5 },
@@ -73,6 +93,14 @@ export class AdventureEnvironment {
   #createInkSpills() {
     const cx = this.width / 2;
     const cy = this.height / 2;
+    if (this.level >= 2) {
+      return [
+        { baseX: cx - 120, baseY: cy + 65, x: cx - 120, y: cy + 65, radius: 36, ampX: 115, ampY: 25, speed: 1.45, phase: 0 },
+        { baseX: cx + 135, baseY: cy - 45, x: cx + 135, y: cy - 45, radius: 32, ampX: 35, ampY: 105, speed: 1.7, phase: 1.4 },
+        { baseX: cx, baseY: cy - 95, x: cx, y: cy - 95, radius: 28, ampX: 135, ampY: 15, speed: 1.25, phase: 2.8 },
+        { baseX: cx - 40, baseY: cy + 135, x: cx - 40, y: cy + 135, radius: 30, ampX: 120, ampY: 0, speed: 1.55, phase: 0.7 },
+      ];
+    }
     return [
       { baseX: cx - 120, baseY: cy + 65, x: cx - 120, y: cy + 65, radius: 34, ampX: 90, ampY: 20, speed: 1.1, phase: 0 },
       { baseX: cx + 135, baseY: cy - 45, x: cx + 135, y: cy - 45, radius: 30, ampX: 25, ampY: 85, speed: 1.4, phase: 1.6 },
@@ -295,12 +323,22 @@ export class AdventureEnvironment {
     ctx.save();
 
     // Interconnected brass/iron shafts between flywheels
-    const pairs = [
-      [0, 1],
-      [1, 2],
-      [2, 3],
-      [0, 3],
-    ];
+    const pairs =
+      this.level >= 2
+        ? [
+            [0, 1],
+            [1, 2],
+            [2, 5],
+            [5, 3],
+            [3, 4],
+            [4, 0],
+          ]
+        : [
+            [0, 1],
+            [1, 2],
+            [2, 3],
+            [0, 3],
+          ];
     for (const [aIdx, bIdx] of pairs) {
       const a = this.flywheels[aIdx];
       const b = this.flywheels[bIdx];

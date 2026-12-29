@@ -7,6 +7,10 @@ export class TutorialLevel {
   constructor() {
     this.stepIndex = 0;
     this.completed = false;
+    this.level = 1;
+    this.transitionTimer = 0;
+    this.level2HoldTimer = 0;
+    this.level2Completed = false;
     this.pressureHoldTimer = 0;
     this.steps = [
       {
@@ -40,12 +44,36 @@ export class TutorialLevel {
   }
 
   update(dt, context) {
-    if (this.completed) return;
-    const current = this.steps[this.stepIndex];
-    if (current && current.check(context, dt)) {
-      this.stepIndex += 1;
-      if (this.stepIndex >= this.steps.length) {
-        this.completed = true;
+    if (this.level === 1) {
+      if (!this.completed) {
+        const current = this.steps[this.stepIndex];
+        if (current && current.check(context, dt)) {
+          this.stepIndex += 1;
+          if (this.stepIndex >= this.steps.length) {
+            this.completed = true;
+          }
+        }
+      } else {
+        this.transitionTimer += dt;
+        if (this.transitionTimer >= 2.5) {
+          this.level = 2;
+          context.gameState.stats.level = 2;
+          context.environment.setLevel(2);
+        }
+      }
+      return;
+    }
+
+    // Level 2: Master Atelier challenge
+    if (!this.level2Completed) {
+      const ok =
+        context.gameState.stats.shaftThrottle >= 1.4 &&
+        context.environment.shaftSim.syncPercent >= 90 &&
+        context.pressureGauge.pressure < 85 &&
+        !context.player.inInkSpill;
+      this.level2HoldTimer = ok ? this.level2HoldTimer + dt : Math.max(0, this.level2HoldTimer - dt * 0.5);
+      if (this.level2HoldTimer >= 5.0) {
+        this.level2Completed = true;
       }
     }
   }
@@ -66,13 +94,37 @@ export class TutorialLevel {
     ctx.stroke();
 
     ctx.textAlign = 'center';
-    if (this.completed) {
+    if (this.level === 2) {
+      if (this.level2Completed) {
+        ctx.fillStyle = '#81c784';
+        ctx.font = '700 13px "Segoe UI", sans-serif';
+        ctx.fillText('LEVEL 2 COMPLETE · MASTER ATELIER SYNCHRONIZED', width / 2, y + 21);
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText('All 6 coupled flywheels and shafts calibrated under pressure.', width / 2, y + 39);
+      } else {
+        ctx.fillStyle = '#d4af37';
+        ctx.font = '700 12px "Segoe UI", sans-serif';
+        ctx.fillText(
+          `LEVEL 2 · MASTER ATELIER (${this.level2HoldTimer.toFixed(1)}s / 5.0s)`,
+          width / 2,
+          y + 20
+        );
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText(
+          'Hold Throttle >= 1.40x, Sync >= 90%, Pressure < 85 PSI, and avoid Ink Spills.',
+          width / 2,
+          y + 38
+        );
+      }
+    } else if (this.completed) {
       ctx.fillStyle = '#81c784';
       ctx.font = '700 13px "Segoe UI", sans-serif';
-      ctx.fillText('LEVEL 1 COMPLETE · STUDIO CALIBRATED', width / 2, y + 21);
+      ctx.fillText('LEVEL 1 COMPLETE · ADVANCING TO LEVEL 2...', width / 2, y + 21);
       ctx.fillStyle = '#eef0f4';
       ctx.font = '400 11px "Segoe UI", sans-serif';
-      ctx.fillText('Free-play active: experiment with shafts, flywheels, and ink hazards.', width / 2, y + 39);
+      ctx.fillText('Preparing Master Tachometer Atelier...', width / 2, y + 39);
     } else {
       const step = this.steps[this.stepIndex];
       ctx.fillStyle = '#d4af37';
