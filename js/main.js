@@ -9,6 +9,7 @@ import { ScoringSystem } from './engine/scoring.js';
 import { DetailedHUD } from './ui/hud.js';
 import { FeedbackSystem } from './ui/feedback.js';
 import { EndScreen } from './ui/endScreen.js';
+import { StudioAudio } from './engine/audio.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -25,6 +26,7 @@ let scoring = new ScoringSystem();
 const detailedHud = new DetailedHUD();
 let feedback = new FeedbackSystem();
 const endScreen = new EndScreen();
+const audio = new StudioAudio();
 let overpressureTimer = 0;
 let selectedLevel = 1;
 
@@ -50,6 +52,7 @@ if (btnInstructions && instructionsPanel) {
 
 if (btnPlay && menuOverlay) {
   btnPlay.addEventListener('click', () => {
+    audio.unlock();
     menuOverlay.classList.add('hidden');
     restartGame(selectedLevel);
   });
@@ -95,6 +98,7 @@ function updatePhysics(dt) {
   const throttleDelta = input.getThrottleDelta(dt);
   if (throttleDelta !== 0 && (gameState.stats.level < 4 || throttleCooldown <= 0)) {
     gameState.stats.shaftThrottle = Math.max(0.25, Math.min(2.5, gameState.stats.shaftThrottle + throttleDelta));
+    audio.playThrottleAdjust();
     if (gameState.stats.level >= 4) {
       throttleCooldown = 0.85;
     }
@@ -148,6 +152,14 @@ function updatePhysics(dt) {
     pressureGauge,
     player,
   });
+
+  if (pressureGauge.warningState === 'CRITICAL') {
+    audio.playPressureWarning();
+  }
+  if (player.inInkSpill && !audio.wasInInk) {
+    audio.playInkSpill();
+  }
+  audio.wasInInk = player.inInkSpill;
 
   if (tutorialLevel.level5Completed) {
     gameState.mode = 'WIN';
