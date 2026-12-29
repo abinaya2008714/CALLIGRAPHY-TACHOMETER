@@ -20,6 +20,7 @@ export class AdventureEnvironment {
     this.equipmentBoost = 0;
     this.nearbyEquipment = null;
     this.activationRipples = [];
+    this.bgCache = null;
     this.motes = this.#createMotes(32);
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
@@ -39,6 +40,7 @@ export class AdventureEnvironment {
   resize(width, height) {
     this.width = width;
     this.height = height;
+    this.bgCache = null;
     this.seals = this.#createSeals();
     this.flywheels = this.#createFlywheels();
     this.inkSpills = this.#createInkSpills();
@@ -258,8 +260,15 @@ export class AdventureEnvironment {
   }
 
   render(ctx) {
-    this.#renderParchment(ctx);
-    this.#renderCalligraphyBackground(ctx);
+    if (!this.bgCache) {
+      this.bgCache = document.createElement('canvas');
+      this.bgCache.width = this.width;
+      this.bgCache.height = this.height;
+      const bgCtx = this.bgCache.getContext('2d');
+      this.#renderParchment(bgCtx);
+      this.#renderCalligraphyBackground(bgCtx);
+    }
+    ctx.drawImage(this.bgCache, 0, 0);
     this.#renderInkSpills(ctx);
     this.#renderShaftsAndFlywheels(ctx);
     this.#renderAntiqueRigs(ctx);
