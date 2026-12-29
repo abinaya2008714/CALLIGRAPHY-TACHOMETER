@@ -33,10 +33,16 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
+let throttleCooldown = 0;
+
 function updatePhysics(dt) {
+  throttleCooldown = Math.max(0, throttleCooldown - dt);
   const throttleDelta = input.getThrottleDelta(dt);
-  if (throttleDelta !== 0) {
+  if (throttleDelta !== 0 && (gameState.stats.level < 4 || throttleCooldown <= 0)) {
     gameState.stats.shaftThrottle = Math.max(0.25, Math.min(2.5, gameState.stats.shaftThrottle + throttleDelta));
+    if (gameState.stats.level >= 4) {
+      throttleCooldown = 0.85;
+    }
   }
   if (gameState.stats.shaftThrottle > 1.2 && player.ink > 0) {
     player.ink = Math.max(0, player.ink - (gameState.stats.shaftThrottle - 1.2) * 8 * dt);

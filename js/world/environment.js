@@ -105,6 +105,14 @@ export class AdventureEnvironment {
   #createInkSpills() {
     const cx = this.width / 2;
     const cy = this.height / 2;
+    if (this.level >= 4) {
+      return [
+        { baseX: cx - 110, baseY: cy + 55, x: cx - 110, y: cy + 55, radius: 36, ampX: 140, ampY: 60, speed: 1.85, phase: 0, erratic: true },
+        { baseX: cx + 130, baseY: cy - 45, x: cx + 130, y: cy - 45, radius: 34, ampX: 70, ampY: 120, speed: 2.1, phase: 1.2, erratic: true },
+        { baseX: cx, baseY: cy - 85, x: cx, y: cy - 85, radius: 30, ampX: 155, ampY: 45, speed: 1.65, phase: 2.5, erratic: true },
+        { baseX: cx - 35, baseY: cy + 125, x: cx - 35, y: cy + 125, radius: 32, ampX: 135, ampY: 35, speed: 1.95, phase: 0.9, erratic: true },
+      ];
+    }
     if (this.level >= 2) {
       return [
         { baseX: cx - 120, baseY: cy + 65, x: cx - 120, y: cy + 65, radius: 36, ampX: 115, ampY: 25, speed: 1.45, phase: 0 },
@@ -150,14 +158,31 @@ export class AdventureEnvironment {
   update(dt, player, input, gameState) {
     this.hazardTime += dt;
     for (const spill of this.inkSpills) {
-      spill.x = spill.baseX + Math.sin(this.hazardTime * spill.speed + spill.phase) * spill.ampX;
-      spill.y = spill.baseY + Math.cos(this.hazardTime * spill.speed + spill.phase) * spill.ampY;
+      if (spill.erratic) {
+        spill.x =
+          spill.baseX +
+          (Math.sin(this.hazardTime * spill.speed + spill.phase) * 0.7 +
+            Math.cos(this.hazardTime * spill.speed * 1.7 + spill.phase) * 0.3) *
+            spill.ampX;
+        spill.y =
+          spill.baseY +
+          (Math.cos(this.hazardTime * spill.speed + spill.phase) * 0.7 +
+            Math.sin(this.hazardTime * spill.speed * 1.4 + spill.phase) * 0.3) *
+            spill.ampY;
+      } else {
+        spill.x = spill.baseX + Math.sin(this.hazardTime * spill.speed + spill.phase) * spill.ampX;
+        spill.y = spill.baseY + Math.cos(this.hazardTime * spill.speed + spill.phase) * spill.ampY;
+      }
     }
 
     this.equipmentBoost = Math.max(0, this.equipmentBoost - dt * 1.5);
     const throttle = gameState ? gameState.stats.shaftThrottle : 1.0;
     const level3Wave = this.level >= 3 ? Math.sin(this.hazardTime * 0.9) * 0.65 : 0;
-    const targetSpeed = (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4 + level3Wave) * throttle;
+    const level4SpeedMult = this.level >= 4 ? 1.35 : 1.0;
+    const targetSpeed =
+      (0.4 + (player.getSpeed() / player.baseSpeed) * 2.4 + this.equipmentBoost * 4 + level3Wave) *
+      throttle *
+      level4SpeedMult;
     this.shaftSim.update(dt, targetSpeed);
     this.wheelAngle = this.shaftSim.units[0]?.angle ?? 0;
 

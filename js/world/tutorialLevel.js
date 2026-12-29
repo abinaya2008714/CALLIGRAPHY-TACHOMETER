@@ -13,6 +13,8 @@ export class TutorialLevel {
     this.level2Completed = false;
     this.level3HoldTimer = 0;
     this.level3Completed = false;
+    this.level4HoldTimer = 0;
+    this.level4Completed = false;
     this.pressureHoldTimer = 0;
     this.steps = [
       {
@@ -91,14 +93,37 @@ export class TutorialLevel {
     }
 
     // Level 3: Grand Clockwork Network
-    if (!this.level3Completed) {
+    if (this.level === 3) {
+      if (!this.level3Completed) {
+        const ok =
+          context.environment.shaftSim.syncPercent >= 85 &&
+          context.pressureGauge.pressure < 88 &&
+          !context.player.inInkSpill;
+        this.level3HoldTimer = ok ? this.level3HoldTimer + dt : Math.max(0, this.level3HoldTimer - dt * 0.5);
+        if (this.level3HoldTimer >= 7.0) {
+          this.level3Completed = true;
+          this.transitionTimer = 0;
+        }
+      } else {
+        this.transitionTimer += dt;
+        if (this.transitionTimer >= 2.5) {
+          this.level = 4;
+          context.gameState.stats.level = 4;
+          context.environment.setLevel(4);
+        }
+      }
+      return;
+    }
+
+    // Level 4: Gauntlet of the Grand Nib
+    if (!this.level4Completed) {
       const ok =
         context.environment.shaftSim.syncPercent >= 85 &&
-        context.pressureGauge.pressure < 88 &&
+        context.pressureGauge.pressure < 90 &&
         !context.player.inInkSpill;
-      this.level3HoldTimer = ok ? this.level3HoldTimer + dt : Math.max(0, this.level3HoldTimer - dt * 0.5);
-      if (this.level3HoldTimer >= 7.0) {
-        this.level3Completed = true;
+      this.level4HoldTimer = ok ? this.level4HoldTimer + dt : Math.max(0, this.level4HoldTimer - dt * 0.5);
+      if (this.level4HoldTimer >= 8.0) {
+        this.level4Completed = true;
       }
     }
   }
@@ -119,7 +144,31 @@ export class TutorialLevel {
     ctx.stroke();
 
     ctx.textAlign = 'center';
-    if (this.level === 3) {
+    if (this.level === 4) {
+      if (this.level4Completed) {
+        ctx.fillStyle = '#81c784';
+        ctx.font = '700 13px "Segoe UI", sans-serif';
+        ctx.fillText('LEVEL 4 COMPLETE · G1336 GRANDMASTER', width / 2, y + 21);
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText('You have conquered the G1336 Calligraphy Tachometer Atelier!', width / 2, y + 39);
+      } else {
+        ctx.fillStyle = '#d4af37';
+        ctx.font = '700 12px "Segoe UI", sans-serif';
+        ctx.fillText(
+          `LEVEL 4 · GRAND NIB GAUNTLET (${this.level4HoldTimer.toFixed(1)}s / 8.0s)`,
+          width / 2,
+          y + 20
+        );
+        ctx.fillStyle = '#eef0f4';
+        ctx.font = '400 11px "Segoe UI", sans-serif';
+        ctx.fillText(
+          'Throttle valve has 0.85s cooldown! Keep Sync >= 85% and Pressure < 90 PSI.',
+          width / 2,
+          y + 38
+        );
+      }
+    } else if (this.level === 3) {
       if (this.level3Completed) {
         ctx.fillStyle = '#81c784';
         ctx.font = '700 13px "Segoe UI", sans-serif';
