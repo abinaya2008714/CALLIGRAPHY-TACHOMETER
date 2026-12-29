@@ -5,6 +5,7 @@ import { Player } from './entities/player.js';
 import { Tachometer } from './ui/tachometer.js';
 import { PressureGauge } from './ui/pressureGauge.js';
 import { TutorialLevel } from './world/tutorialLevel.js';
+import { ScoringSystem } from './engine/scoring.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -16,6 +17,7 @@ const player = new Player(gameState.viewport.width / 2, gameState.viewport.heigh
 const tachometer = new Tachometer();
 const pressureGauge = new PressureGauge();
 const tutorialLevel = new TutorialLevel();
+const scoring = new ScoringSystem();
 
 function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
@@ -74,6 +76,12 @@ function updatePhysics(dt) {
     gameState.stats.level
   );
   tutorialLevel.update(dt, { gameState, environment, pressureGauge, player });
+  scoring.update(dt, {
+    shaftSim: environment.shaftSim,
+    pressureGauge,
+    player,
+    tutorialLevel,
+  });
 
   gameState.stats.rpm = Math.round(tachometer.displayRpm);
   gameState.stats.ink = Math.round(player.ink);
